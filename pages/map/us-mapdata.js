@@ -174,7 +174,7 @@ var simplemaps_usmap_mapdata = {
     OH: {
       name: "Ohio",
       description: "default",
-      color: "default",
+      color: "purple",
       hover_color: "default",
       url: "default"
     },

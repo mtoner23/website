@@ -98,7 +98,7 @@ var simplemaps_worldmap_mapdata = {
     AE: {
       name: "United Arab Emirates",
       description: "default",
-      color: "default",
+      color: "purple",
       hover_color: "default",
       url: "default",
     },
@@ -119,7 +119,7 @@ var simplemaps_worldmap_mapdata = {
     AU: {
       name: "Australia",
       description: "default",
-      color: "default",
+      color: "purple",
       hover_color: "default",
       url: "default",
     },
@@ -217,7 +217,7 @@ var simplemaps_worldmap_mapdata = {
     BR: {
       name: "Brazil",
       description: "default",
-      color: "default",
+      color: "purple",
       hover_color: "default",
       url: "default",
     },
@@ -1085,7 +1085,7 @@ var simplemaps_worldmap_mapdata = {
     TH: {
       name: "Thailand",
       description: "default",
-      color: "default",
+      color: "purple",
       hover_color: "default",
       url: "default",
     },
@@ -1127,7 +1127,7 @@ var simplemaps_worldmap_mapdata = {
     TW: {
       name: "Taiwan",
       description: "default",
-      color: "default",
+      color: "purple",
       hover_color: "default",
       url: "default",
     },
@@ -1183,7 +1183,7 @@ var simplemaps_worldmap_mapdata = {
     VN: {
       name: "Vietnam",
       description: "default",
-      color: "default",
+      color: "purple",
       hover_color: "default",
       url: "default",
     },
