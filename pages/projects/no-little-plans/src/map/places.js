@@ -22,6 +22,18 @@ const SHACKS = [
   [820, 376],
   [640, 506],
 ];
+// where people run while the shacks burn, by person: the beach, or the riverbank for the one furthest west
+const SAFE = {
+  8: [424, 498],
+  1: [640, 556],
+  2: [664, 546],
+  12: [690, 536],
+  11: [714, 525],
+  5: [738, 514],
+  13: [762, 501],
+  6: [786, 488],
+  10: [866, 446],
+};
 const FLAMES = [
   ...SHACKS.map(q => [q[0], q[1], 1]),
   [512, 174, 0.7],
@@ -310,7 +322,7 @@ const ARMY = [
 const SPOT = {
   'person>snow': [286, 660],
   'corn>snow': [-104, 506],
-  'river>snow': [574, 574],
+  'river>snow': [540, 562],
   'dog>person': [742, 372],
   'snow>person': [-30, 540],
   'fire>person': [-70, 566],

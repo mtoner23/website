@@ -47,6 +47,7 @@ const come = (i, t, x, y, h = 36) => {
   K('mn' + i, t, 0.01, { x, y, g: y });
   K('mn' + i, t + 0.01, 0.2, { s: 1 }, 'back');
   arc('mn' + i, t + 0.1, 0.75, X, Y, h);
+  busyUntil[i] = wt(t + 1.3); // nobody gets put to work until they have landed
   K('mn' + i, t + 0.85, 0.07, { sy: 0.72, sx: 1.15 });
   K('mn' + i, t + 0.92, 0.4, { sy: 1, sx: 1 }, 'el');
 };

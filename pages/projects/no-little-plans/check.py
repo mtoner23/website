@@ -2,9 +2,10 @@
   python3 check.py                     build, lint, rules, and does the animation agree with the rules
   python3 check.py same OLD.html       are the pictures identical to an older build
   python3 check.py look OUT.png P 8:39 8:42   pictures. P is the winning order, 8:39 is 39 s into turn 8, e1 is 1 s before the end
+  python3 check.py sweep [N]           follow every person and building through N random orders, looking for mistakes
   python3 check.py speed [FILE.html]   frames that really reach the screen while the camera moves and in the ending
 """
-import io, json, re, subprocess, sys
+import io, json, random, re, subprocess, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -60,7 +61,19 @@ def check():
         print('waiting', 'ok, the haul train still stops at the heap' if not off else f'TRAIN IS OFF BY {off}'); bad += len(off)
         print('turns  ', ' '.join(f'{b-a:.0f}s' for a, b in zip(T, T[1:])))
         print('films  ', f'ok, {out[0]} orders' if not out[1] else out[1][:5]); print('errors ', G.errors or 'none'); bad += len(out[1]) + len(G.errors)
+    bad += sweep(60)
     print('ALL GOOD' if not bad else f'{bad} PROBLEMS'); return bad
+
+def sweep(n=300):
+    """Uses its own copy of the page with a way in, because the real one keeps its variables to itself."""
+    build(); page = HERE / 'dist/sweep.html'; hook = 'window.__t = {'; src = PAGE.read_text(); assert src.count(hook) == 1
+    page.write_text(src.replace(hook, 'window.__in = c => eval(c);' + hook))
+    r = random.Random(5); orders = [WIN.split(',')] + [o.split(',') for o in ORDERS[1:]] + [r.sample(WIN.split(','), 8) for _ in range(int(n))]
+    with sync_playwright() as p:
+        G = Game(p, page); found = G.g.evaluate('([s, o]) => __in(s)(o)', [(HERE / 'sweep.js').read_text(), orders])
+    print('sweep  ', f'ok, {len(orders)} orders' if not found else f'{len(found)} kinds of mistake in {len(orders)} orders')
+    for k, (c, e) in sorted(found.items(), key=lambda q: -q[1][0]): print(f'  {c:4} {k:60} e.g. {e}')
+    return len(found)
 
 def same(old):
     from PIL import ImageChops
@@ -100,4 +113,4 @@ def speed(page=PAGE):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if not a: sys.exit(1 if check() else 0)
-    {'same': same, 'look': look, 'speed': speed}[a[0]](*a[1:])
+    {'same': same, 'look': look, 'sweep': sweep, 'speed': speed}[a[0]](*a[1:])

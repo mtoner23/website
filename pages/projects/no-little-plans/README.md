@@ -29,4 +29,5 @@ An order puzzle. `src/` is the source, `node build.mjs` joins it into `dist/inde
 - `python3 check.py`: lint, exactly one winning order, animation agrees with the rules on 67 orders, no errors.
 - `python3 check.py same old.html`: pictures match an older build. Use it for any change that should be invisible.
 - `python3 check.py look out.png P 8:39`: a picture of 39 seconds into turn 8 of the winning run.
+- `python3 check.py sweep 600`: follows every person and building through 600 random orders and reports teleports, people in water, overlapping buildings and things nobody built. The plain check runs a short one.
 - `python3 check.py speed`: frames that really reach the screen.

@@ -49,7 +49,8 @@ let airportTurn; // which turn the airport opened, false, or 'shut'
 let airportShutTurn;
 let streetsT;
 let towerLitT;
-let freezeT;
+let freezeT; // the river stops
+let thawT; // and starts again
 // ---- endings
 let boatsT; // popcorn boats
 let greenT;
@@ -69,7 +70,7 @@ let nfx;
 function resetFilm() {
   trainInT = rampT = loopGoT = loopT = haulT = haulEndT = plowT = flightT = wingsT = takeoffT = landedT = NO;
   ratWalksT = pigeonT = flapT = boardT = rexT = homeT = friendsT = cheerT = NO;
-  riverT = bridgeT = bridgeUpT = reverseT = runwayT = parkT = streetsT = towerLitT = freezeT = NO;
+  riverT = bridgeT = bridgeUpT = reverseT = runwayT = parkT = streetsT = towerLitT = freezeT = thawT = NO;
   boatsT = greenT = stormT = dragonT = dragonLandsT = NO;
   lived = fallen = eaten = burnt = airportTurn = false;
   airportShutTurn = -9;

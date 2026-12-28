@@ -11,7 +11,19 @@ TURNS.train = function (t, now, was) {
   trackPieces.tG.forEach((d, i) => dropPiece('tG', i, Math.max(t + 0.3, arrives(Math.min(d, STUB)) - 0.6)));
   const st = southAt(STUB, 0),
     a = trainInT + 3.5;
-  buildUp(t + 0.3, 'stn', STATION[0], STATION[1], 44, 1.9, crew(t, STATION[0], STATION[1], 1));
+  // whoever is on this bank builds the station. If there is nobody, the train brings its own
+  const builder = crew(t, STATION[0], STATION[1], 1),
+    settle = builder.length ? 0 : 1.3;
+  if (builder.length) buildUp(t + 0.3, 'stn', STATION[0], STATION[1], 44, 1.9, builder);
+  else {
+    K('stn', a + 0.1, 0.01, { x: st[0], y: st[1] / 2 - GROUND_Z - 14, s: 0.2, u: 1 });
+    K('stn', a + 0.12, 0.7, { s: 1 }, 'out');
+    arc('stn', a + 0.12, 0.8, STATION[0], STATION[1], 90);
+    K('stn', a + 0.92, 0.08, { sy: 0.7, sx: 1.15 });
+    K('stn', a + 1, 0.6, { sy: 1, sx: 1 }, 'el');
+    dust(a + 0.92, STATION[0], STATION[1] + 12);
+    bump(a + 0.92, 6);
+  }
   cam(t + 1.8, 390, 440, 1.6);
   K('bst', a - 1, 0.35, { s: 1 }, 'back');
   bump(a, 3);
@@ -22,10 +34,10 @@ TURNS.train = function (t, now, was) {
     for (let k = 0; k < 5; k++) shake('all', a + 0.4 + k * 0.3, 0.2, 2);
   }
   // the crowd comes out of the station and spreads out on this side of the river
-  if (!lived) return a + 1.6;
+  if (!lived) return a + 1.6 + settle;
   let e = a + 1;
   [8, 6, 4, 12, 13, 5, 10, 11].forEach((i, k) => {
-    const q = a + 0.3 + k * 0.26;
+    const q = a + 0.3 + settle + k * 0.26;
     here.add(i);
     K('mn' + i, q, 0.01, { x: STATION[0] + 40, y: STATION[1] + 8, g: STATION[1] + 19 });
     K('mn' + i, q + 0.01, 0.2, { s: 1 }, 'back');
@@ -33,7 +45,7 @@ TURNS.train = function (t, now, was) {
     e = Math.max(e, q + 1);
   });
   cam(a + 1.6, 480, 380, 1.3);
-  return Math.max(homes('train', a + 2.2), e + 1);
+  return Math.max(homes('train', a + 2.2 + settle), e + 1);
 };
 // the crowd needs a way round, so the line becomes a square
 function loopIt(t) {
@@ -99,18 +111,21 @@ function landfill(t, now) {
     DIRT = ['#5a4a3c', '#8a6a4c', '#a08468', '#3a3230'];
   cam(t - 0.4, 840, 430, 1.55);
   say(t, 'What is left of the shacks gets swept into a heap.');
-  SHACKS.forEach(([x, y], k) => {
-    const a = t + k * 0.13;
-    K('ash' + k, a, 0.4, { s: 0 });
-    bits(a, x, y, 9, DIRT, { to: HEAP, fan: 26, h: 50, size: [5, 10], dur: [0.5, 0.65] });
-    K('hep', a + 0.5, 0.25, { s: 0.3 + k * 0.12 }, 'back');
-  });
   const who = crew(t, hx, hy, 2),
     ready = Math.max(
       t + 1.4,
       ...who.map((i, k) => walkTo(i, Math.max(t, busyUntil[i] || 0), hx + (k ? 54 : -54), hy + 6, 480)),
     );
-  haulT = nextAngle(ready - 0.8, HAUL_EXIT);
+  haulT = nextAngle(ready + 0.8, HAUL_EXIT);
+  // they rake for as long as the train takes to come round
+  const each = (haulT - 0.3 - ready) / SHACKS.length;
+  who.forEach((i, n) => job(i, ready, haulT - 0.2, 'dig', n ? -1 : 1));
+  SHACKS.forEach(([x, y], k) => {
+    const a = ready + k * each;
+    K('ash' + k, a, 0.4, { s: 0 });
+    bits(a, x, y, 9, DIRT, { to: HEAP, fan: 26, h: 50, size: [5, 10], dur: [0.5, 0.65] });
+    K('hep', a + 0.5, 0.25, { s: 0.3 + k * 0.12 }, 'back');
+  });
   trackPieces.tH.forEach((d, i) => dropPiece('tH', i, Math.max(t, haulT - 1.4) + i * 0.09));
   // one stop at the heap: shovel until it is gone and every car is piled high
   const q0 = haulT + 0.85,

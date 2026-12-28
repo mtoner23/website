@@ -36,7 +36,7 @@ function tick(n) {
   prev = n;
   if (!calm) {
     clock += dt;
-    flow += T > freezeT ? 0 : T > reverseT ? -dt : dt;
+    flow += T > freezeT && T < thawT ? 0 : T > reverseT ? -dt : dt;
   }
   if (goal !== null) {
     T = calm ? goal : Math.min(goal, T + dt);

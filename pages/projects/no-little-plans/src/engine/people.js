@@ -62,6 +62,7 @@ const walkTo = (i, t, x, y, v = WALK_SPEED) => {
     t += d;
     p = q;
   }
+  if (onLand(x, y) && at(NODES['rg' + i], 's', wt(t)) > 0.5) K('rg' + i, t, 0.15, { s: 0 }); // back from a swim
   return t;
 };
 // walk over, hammer, and it goes up floor by floor while they do

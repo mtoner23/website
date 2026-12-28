@@ -48,9 +48,9 @@ FINALES.animals = t => {
     poof(q, a[1], a[2]);
     K('an' + i, q, 0.5, { s: 0.72 }, 'el');
   });
-  swim(t + 1);
+  const e = swim(t + 1);
   for (let i = 0; i < 5; i++) hop(t + 0.4 + i * 0.4);
-  return t + 4.4;
+  return Math.max(t + 4.4, e + 1);
 };
 FINALES.river = t => {
   say(t + 0.2, ENDINGS.river[1]);
@@ -67,13 +67,30 @@ FINALES.fire = t => {
   K('char', t + 0.2, 1, { o: 0.95 });
   K('cov', t + 0.2, 1, { o: 0 });
   melt(t + 0.2);
+  if (freezeT < NO) thaw(t + 0.8);
   FLAMES.forEach((q, i) => i !== HOME_FLAME && K('fl' + i, t + 0.3 + i * 0.03, 0.5, { s: q[2] * 1.15 }, 'el'));
-  swim(t + 1);
+  const e = swim(t + 1);
   for (let i = 0; i < 4; i++) hop(t + 0.3 + i * 0.3);
-  return t + 4;
+  return Math.max(t + 4, e + 1);
 };
-// everyone runs for the lake
+// the fire gets the river ice too, and the fishing hut goes down with it
+function thaw(t) {
+  thawT = t + 0.8;
+  K('ice', t, 1.2, { o: 0 }, 'lin');
+  K('flow', t + 0.8, 0.6, { o: NODES.flow.b.o });
+  K('cold', t, 0.6, { s: 0 }, 'in');
+  K('flk', t, 0.8, { o: 0 });
+  const key = 'river>snow',
+    hut = 'lb' + LOT_KEYS.indexOf(key);
+  if (at(NODES[hut], 'u', wt(t)) < 0.5) return;
+  shake('all', t + 0.6, 0.3, 2);
+  K(hut, t + 0.9, 0.6, { r: -16 }, 'io');
+  K(hut, t + 1.5, 0.7, { s: 0 }, 'in');
+  ripple(t + 1.4, ...SPOT[key], 4);
+}
+// everyone runs for the lake and jumps in
 function swim(t) {
+  let e = t;
   [
     [640, 712],
     [700, 690],
@@ -93,11 +110,19 @@ function swim(t) {
     [966, 742],
   ].forEach(([x, y], i) => {
     if (!here.has(i)) return;
-    const q = t + i * 0.08;
+    const n = NODES['mn' + i],
+      X = at(n, 'x', wt(t)),
+      Y = at(n, 'y', wt(t));
+    let f = 1;
+    while (f > 0 && !onLand(mix(X, x, f), mix(Y, y, f))) f -= 0.02;
+    // the last bit of dry land on the way
+    const q = f > 0.05 ? walkTo(i, t + i * 0.08, mix(X, x, f), mix(Y, y, f), 640) : t + i * 0.08;
+    e = Math.max(e, q + 0.9);
     jumps(i, q, q + 0.9);
-    arc('mn' + i, q, 0.9, x, y, 150);
+    arc('mn' + i, q, 0.9, x, y, 80);
     ripple(q + 0.88, x, y, 2);
     bits(q + 0.9, x, y, 5, ['#d6f1ff', '#fff'], { r0: 12, r1: 34, size: [3, 6] });
     K('rg' + i, q + 0.9, 0.3, { s: 1 }, 'back');
   });
+  return e;
 }

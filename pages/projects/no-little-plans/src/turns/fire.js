@@ -37,7 +37,7 @@ TURNS.fire = function (t, now, was, o) {
   K('lamp', k0, 0.5, { r: 82 }, 'el');
   bits(k0 + 0.1, 572, 450, 8, ['#ffd24a', '#ff6b3d'], { r0: 12, r1: 46, h: 30, size: [3, 6] });
   hands().forEach(i => {
-    const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 96 : 60, 524]; // stay on your own bank
+    const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 212 : 180, 556]; // stay on your own bank
     walkTo(i, k0 + 0.7, x, y, 440);
     job(i, k0 + 0.7, k0 + 5, 'scared');
   });
@@ -59,6 +59,12 @@ TURNS.fire = function (t, now, was, o) {
         K('home', t + 4.3, 0.3, { s: 0 });
         out(HOME_FLAME, t + 5);
       }
+      Object.entries(SAFE).forEach(([i, [x, y]], k) => {
+        if (!here.has(+i)) return;
+        const a = walkTo(+i, t + 1 + k * 0.05, x, y, 260);
+        job(+i, a, t + 5.4, 'scared');
+        busyUntil[i] = wt(walkTo(+i, t + 5.5 + k * 0.08, FOLK[i][0], FOLK[i][1], 260));
+      });
       SHACKS.forEach((q, i) => {
         const a = t + 1.2 + i * 0.26;
         burn(i, a);
@@ -126,9 +132,9 @@ TURNS.fire = function (t, now, was, o) {
         K('home', t + 3, 0.5, { s: 0 }, 'in');
       }
       shake('all', t + 1.3, 1.4, 3);
-      swim(t + 2.4);
+      const inLake = swim(t + 2.4);
       say(t + 4, 'With no river to stop it, everything burns.');
-      return t + 6.6;
+      return Math.max(t + 6.6, inLake + 0.8);
     }
     burn(24, t + 1);
     out(24, t + 2.6);

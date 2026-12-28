@@ -629,7 +629,8 @@ let airportTurn; // which turn the airport opened, false, or 'shut'
 let airportShutTurn;
 let streetsT;
 let towerLitT;
-let freezeT;
+let freezeT; // the river stops
+let thawT; // and starts again
 // ---- endings
 let boatsT; // popcorn boats
 let greenT;
@@ -649,7 +650,7 @@ let nfx;
 function resetFilm() {
   trainInT = rampT = loopGoT = loopT = haulT = haulEndT = plowT = flightT = wingsT = takeoffT = landedT = NO;
   ratWalksT = pigeonT = flapT = boardT = rexT = homeT = friendsT = cheerT = NO;
-  riverT = bridgeT = bridgeUpT = reverseT = runwayT = parkT = streetsT = towerLitT = freezeT = NO;
+  riverT = bridgeT = bridgeUpT = reverseT = runwayT = parkT = streetsT = towerLitT = freezeT = thawT = NO;
   boatsT = greenT = stormT = dragonT = dragonLandsT = NO;
   lived = fallen = eaten = burnt = airportTurn = false;
   airportShutTurn = -9;
@@ -699,6 +700,18 @@ const SHACKS = [
   [820, 376],
   [640, 506],
 ];
+// where people run while the shacks burn, by person: the beach, or the riverbank for the one furthest west
+const SAFE = {
+  8: [424, 498],
+  1: [640, 556],
+  2: [664, 546],
+  12: [690, 536],
+  11: [714, 525],
+  5: [738, 514],
+  13: [762, 501],
+  6: [786, 488],
+  10: [866, 446],
+};
 const FLAMES = [
   ...SHACKS.map(q => [q[0], q[1], 1]),
   [512, 174, 0.7],
@@ -987,7 +1000,7 @@ const ARMY = [
 const SPOT = {
   'person>snow': [286, 660],
   'corn>snow': [-104, 506],
-  'river>snow': [574, 574],
+  'river>snow': [540, 562],
   'dog>person': [742, 372],
   'snow>person': [-30, 540],
   'fire>person': [-70, 566],
@@ -2983,6 +2996,7 @@ const SPRAWL = [];
       SPRAWL.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 74) ||
       FARMS.some(([X, Y, w, h]) => Math.abs(x - X) / (w + 20) + Math.abs(y - Y) / (h + 14) < 1) ||
       TREES.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 44) ||
+      LANDMARKS.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 30 + 34 * q[3]) ||
       LOTS.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 60) ||
       (x > 870 && y > 330)
     )
@@ -4140,6 +4154,7 @@ const come = (i, t, x, y, h = 36) => {
   K('mn' + i, t, 0.01, { x, y, g: y });
   K('mn' + i, t + 0.01, 0.2, { s: 1 }, 'back');
   arc('mn' + i, t + 0.1, 0.75, X, Y, h);
+  busyUntil[i] = wt(t + 1.3); // nobody gets put to work until they have landed
   K('mn' + i, t + 0.85, 0.07, { sy: 0.72, sx: 1.15 });
   K('mn' + i, t + 0.92, 0.4, { sy: 1, sx: 1 }, 'el');
 };
@@ -4275,6 +4290,7 @@ const walkTo = (i, t, x, y, v = WALK_SPEED) => {
     t += d;
     p = q;
   }
+  if (onLand(x, y) && at(NODES['rg' + i], 's', wt(t)) > 0.5) K('rg' + i, t, 0.15, { s: 0 }); // back from a swim
   return t;
 };
 // walk over, hammer, and it goes up floor by floor while they do
@@ -4562,7 +4578,19 @@ TURNS.train = function (t, now, was) {
   trackPieces.tG.forEach((d, i) => dropPiece('tG', i, Math.max(t + 0.3, arrives(Math.min(d, STUB)) - 0.6)));
   const st = southAt(STUB, 0),
     a = trainInT + 3.5;
-  buildUp(t + 0.3, 'stn', STATION[0], STATION[1], 44, 1.9, crew(t, STATION[0], STATION[1], 1));
+  // whoever is on this bank builds the station. If there is nobody, the train brings its own
+  const builder = crew(t, STATION[0], STATION[1], 1),
+    settle = builder.length ? 0 : 1.3;
+  if (builder.length) buildUp(t + 0.3, 'stn', STATION[0], STATION[1], 44, 1.9, builder);
+  else {
+    K('stn', a + 0.1, 0.01, { x: st[0], y: st[1] / 2 - GROUND_Z - 14, s: 0.2, u: 1 });
+    K('stn', a + 0.12, 0.7, { s: 1 }, 'out');
+    arc('stn', a + 0.12, 0.8, STATION[0], STATION[1], 90);
+    K('stn', a + 0.92, 0.08, { sy: 0.7, sx: 1.15 });
+    K('stn', a + 1, 0.6, { sy: 1, sx: 1 }, 'el');
+    dust(a + 0.92, STATION[0], STATION[1] + 12);
+    bump(a + 0.92, 6);
+  }
   cam(t + 1.8, 390, 440, 1.6);
   K('bst', a - 1, 0.35, { s: 1 }, 'back');
   bump(a, 3);
@@ -4573,10 +4601,10 @@ TURNS.train = function (t, now, was) {
     for (let k = 0; k < 5; k++) shake('all', a + 0.4 + k * 0.3, 0.2, 2);
   }
   // the crowd comes out of the station and spreads out on this side of the river
-  if (!lived) return a + 1.6;
+  if (!lived) return a + 1.6 + settle;
   let e = a + 1;
   [8, 6, 4, 12, 13, 5, 10, 11].forEach((i, k) => {
-    const q = a + 0.3 + k * 0.26;
+    const q = a + 0.3 + settle + k * 0.26;
     here.add(i);
     K('mn' + i, q, 0.01, { x: STATION[0] + 40, y: STATION[1] + 8, g: STATION[1] + 19 });
     K('mn' + i, q + 0.01, 0.2, { s: 1 }, 'back');
@@ -4584,7 +4612,7 @@ TURNS.train = function (t, now, was) {
     e = Math.max(e, q + 1);
   });
   cam(a + 1.6, 480, 380, 1.3);
-  return Math.max(homes('train', a + 2.2), e + 1);
+  return Math.max(homes('train', a + 2.2 + settle), e + 1);
 };
 // the crowd needs a way round, so the line becomes a square
 function loopIt(t) {
@@ -4650,18 +4678,21 @@ function landfill(t, now) {
     DIRT = ['#5a4a3c', '#8a6a4c', '#a08468', '#3a3230'];
   cam(t - 0.4, 840, 430, 1.55);
   say(t, 'What is left of the shacks gets swept into a heap.');
-  SHACKS.forEach(([x, y], k) => {
-    const a = t + k * 0.13;
-    K('ash' + k, a, 0.4, { s: 0 });
-    bits(a, x, y, 9, DIRT, { to: HEAP, fan: 26, h: 50, size: [5, 10], dur: [0.5, 0.65] });
-    K('hep', a + 0.5, 0.25, { s: 0.3 + k * 0.12 }, 'back');
-  });
   const who = crew(t, hx, hy, 2),
     ready = Math.max(
       t + 1.4,
       ...who.map((i, k) => walkTo(i, Math.max(t, busyUntil[i] || 0), hx + (k ? 54 : -54), hy + 6, 480)),
     );
-  haulT = nextAngle(ready - 0.8, HAUL_EXIT);
+  haulT = nextAngle(ready + 0.8, HAUL_EXIT);
+  // they rake for as long as the train takes to come round
+  const each = (haulT - 0.3 - ready) / SHACKS.length;
+  who.forEach((i, n) => job(i, ready, haulT - 0.2, 'dig', n ? -1 : 1));
+  SHACKS.forEach(([x, y], k) => {
+    const a = ready + k * each;
+    K('ash' + k, a, 0.4, { s: 0 });
+    bits(a, x, y, 9, DIRT, { to: HEAP, fan: 26, h: 50, size: [5, 10], dur: [0.5, 0.65] });
+    K('hep', a + 0.5, 0.25, { s: 0.3 + k * 0.12 }, 'back');
+  });
   trackPieces.tH.forEach((d, i) => dropPiece('tH', i, Math.max(t, haulT - 1.4) + i * 0.09));
   // one stop at the heap: shovel until it is gone and every car is piled high
   const q0 = haulT + 0.85,
@@ -4932,7 +4963,7 @@ TURNS.fire = function (t, now, was, o) {
   K('lamp', k0, 0.5, { r: 82 }, 'el');
   bits(k0 + 0.1, 572, 450, 8, ['#ffd24a', '#ff6b3d'], { r0: 12, r1: 46, h: 30, size: [3, 6] });
   hands().forEach(i => {
-    const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 96 : 60, 524]; // stay on your own bank
+    const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 212 : 180, 556]; // stay on your own bank
     walkTo(i, k0 + 0.7, x, y, 440);
     job(i, k0 + 0.7, k0 + 5, 'scared');
   });
@@ -4954,6 +4985,12 @@ TURNS.fire = function (t, now, was, o) {
         K('home', t + 4.3, 0.3, { s: 0 });
         out(HOME_FLAME, t + 5);
       }
+      Object.entries(SAFE).forEach(([i, [x, y]], k) => {
+        if (!here.has(+i)) return;
+        const a = walkTo(+i, t + 1 + k * 0.05, x, y, 260);
+        job(+i, a, t + 5.4, 'scared');
+        busyUntil[i] = wt(walkTo(+i, t + 5.5 + k * 0.08, FOLK[i][0], FOLK[i][1], 260));
+      });
       SHACKS.forEach((q, i) => {
         const a = t + 1.2 + i * 0.26;
         burn(i, a);
@@ -5021,9 +5058,9 @@ TURNS.fire = function (t, now, was, o) {
         K('home', t + 3, 0.5, { s: 0 }, 'in');
       }
       shake('all', t + 1.3, 1.4, 3);
-      swim(t + 2.4);
+      const inLake = swim(t + 2.4);
       say(t + 4, 'With no river to stop it, everything burns.');
-      return t + 6.6;
+      return Math.max(t + 6.6, inLake + 0.8);
     }
     burn(24, t + 1);
     out(24, t + 2.6);
@@ -5494,9 +5531,9 @@ FINALES.animals = t => {
     poof(q, a[1], a[2]);
     K('an' + i, q, 0.5, { s: 0.72 }, 'el');
   });
-  swim(t + 1);
+  const e = swim(t + 1);
   for (let i = 0; i < 5; i++) hop(t + 0.4 + i * 0.4);
-  return t + 4.4;
+  return Math.max(t + 4.4, e + 1);
 };
 FINALES.river = t => {
   say(t + 0.2, ENDINGS.river[1]);
@@ -5513,13 +5550,30 @@ FINALES.fire = t => {
   K('char', t + 0.2, 1, { o: 0.95 });
   K('cov', t + 0.2, 1, { o: 0 });
   melt(t + 0.2);
+  if (freezeT < NO) thaw(t + 0.8);
   FLAMES.forEach((q, i) => i !== HOME_FLAME && K('fl' + i, t + 0.3 + i * 0.03, 0.5, { s: q[2] * 1.15 }, 'el'));
-  swim(t + 1);
+  const e = swim(t + 1);
   for (let i = 0; i < 4; i++) hop(t + 0.3 + i * 0.3);
-  return t + 4;
+  return Math.max(t + 4, e + 1);
 };
-// everyone runs for the lake
+// the fire gets the river ice too, and the fishing hut goes down with it
+function thaw(t) {
+  thawT = t + 0.8;
+  K('ice', t, 1.2, { o: 0 }, 'lin');
+  K('flow', t + 0.8, 0.6, { o: NODES.flow.b.o });
+  K('cold', t, 0.6, { s: 0 }, 'in');
+  K('flk', t, 0.8, { o: 0 });
+  const key = 'river>snow',
+    hut = 'lb' + LOT_KEYS.indexOf(key);
+  if (at(NODES[hut], 'u', wt(t)) < 0.5) return;
+  shake('all', t + 0.6, 0.3, 2);
+  K(hut, t + 0.9, 0.6, { r: -16 }, 'io');
+  K(hut, t + 1.5, 0.7, { s: 0 }, 'in');
+  ripple(t + 1.4, ...SPOT[key], 4);
+}
+// everyone runs for the lake and jumps in
 function swim(t) {
+  let e = t;
   [
     [640, 712],
     [700, 690],
@@ -5539,13 +5593,21 @@ function swim(t) {
     [966, 742],
   ].forEach(([x, y], i) => {
     if (!here.has(i)) return;
-    const q = t + i * 0.08;
+    const n = NODES['mn' + i],
+      X = at(n, 'x', wt(t)),
+      Y = at(n, 'y', wt(t));
+    let f = 1;
+    while (f > 0 && !onLand(mix(X, x, f), mix(Y, y, f))) f -= 0.02;
+    // the last bit of dry land on the way
+    const q = f > 0.05 ? walkTo(i, t + i * 0.08, mix(X, x, f), mix(Y, y, f), 640) : t + i * 0.08;
+    e = Math.max(e, q + 0.9);
     jumps(i, q, q + 0.9);
-    arc('mn' + i, q, 0.9, x, y, 150);
+    arc('mn' + i, q, 0.9, x, y, 80);
     ripple(q + 0.88, x, y, 2);
     bits(q + 0.9, x, y, 5, ['#d6f1ff', '#fff'], { r0: 12, r1: 34, size: [3, 6] });
     K('rg' + i, q + 0.9, 0.3, { s: 1 }, 'back');
   });
+  return e;
 }
 
 // ---- endings/perfect.js
@@ -7383,7 +7445,7 @@ function tick(n) {
   prev = n;
   if (!calm) {
     clock += dt;
-    flow += T > freezeT ? 0 : T > reverseT ? -dt : dt;
+    flow += T > freezeT && T < thawT ? 0 : T > reverseT ? -dt : dt;
   }
   if (goal !== null) {
     T = calm ? goal : Math.min(goal, T + dt);
