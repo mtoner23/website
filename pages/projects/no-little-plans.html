@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<!--Site Wide head information-->
+	<title>No Little Plans</title>
+	<script src="https://code.jquery.com/jquery-3.3.1.js"></script>
+	<script> $(function () { $("#navbar").load("/include/navbar.html"); $("#links").load("/include/links.html"); });</script>
+
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+	<link rel="stylesheet" href="/stylesheets/main.css">
+
+	<!-- page Specific head information -->
+	<link rel="stylesheet" href="/stylesheets/projects.css">
+	<style>
+		.sketch iframe {
+			width: 100%;
+			max-width: 1200px;
+			height: 85vh;
+			min-height: 640px;
+			margin-top: 15px;
+			border: 0;
+		}
+	</style>
+</head>
+
+<body>
+	<div id="navbar"></div>
+
+	<div class='header'>
+		<h1>No Little Plans</h1>
+		<p>Eight pieces, one swamp by a lake. Play them in the right order and build the most ridiculous Chicago possible.</p>
+	</div>
+
+	<div class='sketch'>
+		<iframe src="/pages/projects/no-little-plans/dist/index.html" title="No Little Plans game"></iframe>
+	</div>
+
+	<div id="links"></div>
+</body>
+
+</html>

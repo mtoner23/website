@@ -1,0 +1,16 @@
+{
+  "name": "no-little-plans",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An absurd Chicago order puzzle",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "python3 check.py",
+    "format": "prettier --write --print-width 120 --single-quote --arrow-parens avoid \"src/**/*.js\""
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.3"
+  }
+}

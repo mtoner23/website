@@ -1,0 +1,2 @@
+// Lints the joined page script, because the files share one scope.
+export default [{files:['**/*.js'],languageOptions:{ecmaVersion:2024,sourceType:'script',globals:Object.fromEntries('window document localStorage requestAnimationFrame matchMedia addEventListener ResizeObserver devicePixelRatio scrollTo performance Path2D console'.split(' ').map(k=>[k,'readonly']))},rules:{'no-undef':'error','no-unused-vars':['error',{args:'none',caughtErrors:'none'}],'no-const-assign':'error','no-dupe-keys':'error','no-unreachable':'error','no-self-assign':'error'}}];
