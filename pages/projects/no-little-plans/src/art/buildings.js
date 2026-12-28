@@ -292,6 +292,7 @@ const SPRAWL = [];
       FARMS.some(([X, Y, w, h]) => Math.abs(x - X) / (w + 20) + Math.abs(y - Y) / (h + 14) < 1) ||
       TREES.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 44) ||
       LANDMARKS.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 30 + 34 * q[3]) ||
+      TOWN.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 60) ||
       LOTS.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 60) ||
       (x > 870 && y > 330)
     )

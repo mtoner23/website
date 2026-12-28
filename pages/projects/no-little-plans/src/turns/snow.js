@@ -120,7 +120,19 @@ function digUpDinosaur(M) {
   cam(M - 0.3, 1030, 490, 1.6);
   [0, 1, 2, 3].forEach(i => {
     K('cr' + i, M, 0.01, { o: 1, x: 1010 + i * 14, y: 436, sx: -1 });
-    go('cr' + i, M + 0.05, 0.9, 1004 + (i % 2) * 56, 526 + (i >> 1) * 18, 'out');
+    const [x, y] = RINK;
+    go(
+      'cr' + i,
+      M + 0.05,
+      0.9,
+      ...[
+        [x - 60, y - 14],
+        [x + 62, y - 14],
+        [x - 50, y + 16],
+        [x + 54, y + 16],
+      ][i],
+      'out',
+    );
     K('cr' + i, M + 1, 0.01, { sx: i % 2 ? -1 : 1 });
     for (let k = 0; k < 6; k++) {
       K('cr' + i, M + 1 + k * 0.26, 0.13, { r: 12 }, 'io');
@@ -128,13 +140,17 @@ function digUpDinosaur(M) {
     }
     K('cr' + i, M + 2.6, 0.1, { r: 0 });
   });
-  bits(M + 1.1, 1030, 536, 26, ['#8a5a38', '#b07b50', B0], { r0: 24, r1: 80, h: 70, size: [4, 8], spread: 1.5 });
-  rexT = M + 3.4;
-  cam(rexT - 1.2, 500, 320, 1.3);
+  bits(M + 1.1, ...RINK, 26, ['#8a5a38', '#b07b50', B0], { r0: 24, r1: 80, h: 70, size: [4, 8], spread: 1.3 });
+  K('dig', M + 1.1, 1.1, { s: 1 }, 'out');
+  K('skl', M + 2.1, 0.5, { s: 1 }, 'back');
+  rexT = M + 4.1;
+  // it leaves in pieces and puts itself together on the train
+  K('skl', rexT - 1, 0.15, { s: 0 }, 'in');
+  cam(rexT - 0.95, 500, 320, 1.3);
   const q = pos(trainAt(rexT) - 20),
     rx = q[0],
     ry = q[1] / 2 - 75;
-  bits(rexT - 1, 1030, 536, 14, [B0, '#e9dcb8'], { to: [rx, ry], h: 170, size: [5, 9], dur: [0.8, 1], spread: 0.15 });
+  bits(rexT - 1, ...RINK, 14, [B0, '#e9dcb8'], { to: [rx, ry], h: 170, size: [5, 9], dur: [0.8, 1], spread: 0.15 });
   poof(rexT, rx, ry);
   K('fPig', rexT, 0.01, { s: 0 });
   K('fRex', rexT, 0.5, { s: 1 }, 'back');
@@ -190,20 +206,24 @@ function openMarket(M) {
   up(M + 1.6, 'snow', 3, 300, 520, 'A Christmas market pops up.');
   cam(M + 2.3, 960, 510, 1.7);
   say(M + 2.8, 'And a rink, out on the peninsula.');
+  K('dig', M + 3, 0.2, { s: 0 });
   K('rink', M + 3, 0.8, { s: 1 }, 'el');
   bits(M + 3, ...RINK, 14, ['#fff', '#dbe8f1'], { r0: 24, r1: 70, h: 30, size: [3, 8] });
   return M + 4.6;
 }
 function bigOven(M) {
-  cam(M - 0.2, 480, 350, 1.7);
+  const { x, y } = KITCHEN;
+  cam(M - 0.2, 540, 390, 1.7);
   const q = M + 0.2;
-  K('chef', q, 0.8, { x: 594, y: 398 }, 'io');
-  [1, 1.2, 1.42].forEach((z, k) => {
+  go('chef', q, 0.35, CHEF.bigX, CHEF.y + 2, 'lin');
+  job('chef', q + 0.35, q + 1.7, 'hammer', 1);
+  job('chef', q + 1.7, q + 2.8, 'cheer');
+  [1.12, 1.25, 1.4].forEach((z, k) => {
     K('ovn', q + 0.2 + k * 0.5, 0.1, { sy: 0.84, sx: 1.1 });
     K('ovn', q + 0.3 + k * 0.5, 0.38, { s: z, sy: 1, sx: 1 }, 'back');
-    bits(q + 0.3 + k * 0.5, 522, 400, 8, ['#c4634a', '#99432f', '#e5cd9d'], { r0: 30, r1: 90, h: 40, size: [4, 9] });
+    bits(q + 0.3 + k * 0.5, x, y, 8, ['#c4634a', '#99432f', '#e5cd9d'], { r0: 30, r1: 90, h: 40, size: [4, 9] });
     bump(q + 0.35 + k * 0.5, 3 + k * 2);
   });
-  up(q + 1.8, 'fire', 4, 540, 300, 'The little kitchen is now a very big oven.');
+  up(q + 1.8, 'fire', 4, x - 8, y - 172, 'The little kitchen is now a very big oven.');
   return q + 3;
 }

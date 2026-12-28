@@ -1,5 +1,22 @@
 // The museum campus and The Bean.
 
+// the dinosaur dig: a hole with a skull coming out of it. The rink goes on top of it later
+const digSite = () =>
+  ink(el(0, 0, 46, 17, '#8a5a38'), 3) +
+  el(0, -1, 34, 11, '#2a1a14') +
+  g(
+    'skl',
+    `<g transform="translate(-22 44) scale(.62)">${ink(
+      p_('M8-86C6-109 30-115 46-107L73-99Q80-92 73-85L48-81 18-77Z', BONE) +
+        ci(30, -97, 6, '#3a2f28') +
+        ci(66, -93, 2.4, '#3a2f28') +
+        p_('M8-86L18-66H46L62-82Z', BONE),
+      5,
+    )}</g>`,
+    { y: 0, s: 0 },
+  ) +
+  p_('M-45 1A46 17 0 0 0 45 1L34 0A34 11 0 0 1-34 0Z', '#a87148');
+
 // ----- The Bean
 const beanA0 = (() => {
   const d = 'M-78-8C-90-50-46-74 0-74S90-50 78-8C70 8 52 2 44-10 30-30-30-30-44-10-52 2-70 8-78-8Z';

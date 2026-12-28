@@ -9,16 +9,19 @@ const west = (x, y) => {
     b = RIVER[i + 1];
   return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0;
 };
-const clearOfLoop = (a, b) => {
+// walk around the loop, or just around the corn while there is no loop yet
+const clearOfLoop = (a, b, r) => {
   for (let k = 0; k <= 12; k++) {
     const x = mix(a[0], b[0], k / 12) - LOOP.x,
       y = (mix(a[1], b[1], k / 12) - LOOP.y) * 2;
-    if (Math.hypot(x, y) < 176) return false;
+    if (Math.hypot(x, y) < r) return false;
   }
   return true;
 };
-const way = (a, b) => {
-  if (clearOfLoop(a, b)) return [b];
+const way = (a, b, t) => {
+  const loop = t >= rampT - 1,
+    r = loop ? 226 : 90;
+  if (clearOfLoop(a, b, loop ? 176 : 70)) return [b];
   const an = p => Math.atan2((p[1] - LOOP.y) * 2, p[0] - LOOP.x),
     A = an(a);
   let d = an(b) - A;
@@ -27,19 +30,19 @@ const way = (a, b) => {
   const n = Math.ceil(Math.abs(d) / 0.4),
     o = [];
   for (let k = 1; k < n; k++)
-    o.push([LOOP.x + Math.cos(A + (d * k) / n) * 226, LOOP.y + Math.sin(A + (d * k) / n) * 113]);
+    o.push([LOOP.x + Math.cos(A + (d * k) / n) * r, LOOP.y + (Math.sin(A + (d * k) / n) * r) / 2]);
   o.push(b);
   return o;
 };
 const route = (a, b, t) => {
-  if (t < riverT || west(...a) === west(...b)) return way(a, b);
+  if (t < riverT || west(...a) === west(...b)) return way(a, b, t);
   const L = [
       [300, 574],
       [452, 590],
     ],
     E_ = [452, 500];
   if (t < bridgeT) return [b];
-  return west(...a) ? [...L, E_, ...way(E_, b)] : [...way(a, E_), L[1], ...(b[0] < 380 ? [L[0]] : []), b];
+  return west(...a) ? [...L, E_, ...way(E_, b, t)] : [...way(a, E_, t), L[1], ...(b[0] < 380 ? [L[0]] : []), b];
 };
 // rubber ring on at one bank, off at the other
 const swimAcross = (i, t, d, a, b) => {

@@ -297,6 +297,54 @@ const vis = (id, T) => {
   const n = NODES[id];
   return at(n, 'o', T) > 0.01 && Math.abs(at(n, 's', T) * at(n, 'sy', T)) > 0.01;
 };
+// the pizza guy: toss the dough, slide it in on the paddle, wait, and pull out a pizza. One round takes BAKE seconds
+const BAKE = 7;
+const RIG_CHEF = RIGS('chef');
+const TROWEL = $('chef').querySelector('.trowel');
+function poseChef(T) {
+  const m = RIG_CHEF,
+    show = (e, on) => (e.style.display = on ? '' : 'none'),
+    [v] = stride('chef', T),
+    task = jobs.find(q => q[0] === 'chef' && T >= q[1] && T < q[2]),
+    how = task ? task[3] : v > 8 ? 'walk' : T > cheerT ? 'cheer' : 'bake',
+    baking = how === 'bake',
+    c = (clock % BAKE) / BAKE,
+    tossing = baking && c < 0.4,
+    // how far the paddle is pushed into the oven: once to put it in, once to get it out
+    push = [0.52, 0.86].reduce((a, q) => Math.max(a, 1 - Math.abs(c - q) / 0.07), 0),
+    inside = c > 0.52 && c < 0.86,
+    reach = baking && !tossing ? EASE.io(clamp(push)) * 13 : 0,
+    proud = baking && c > 0.93 ? sin(((c - 0.93) / 0.07) * PI) * -12 : 0;
+  poseMan(m, baking ? 'idle' : how, gait(v, T), 3);
+  if (how === 'cheer' || how === 'scared') {
+    // arms out wide, so his face shows
+    const w = sin(clock * (how === 'cheer' ? 12 : 20)) * 14;
+    joint(m, 'armF', -112 + w);
+    joint(m, 'armB', 112 - w);
+  }
+  show(TROWEL, how === 'hammer');
+  show(m.dough[0], tossing);
+  show(m.peel[0], baking && !tossing);
+  show(m.raw[0], baking && c >= 0.4 && c < 0.52);
+  show(m.done[0], baking && c >= 0.86);
+  show($('opz'), baking && inside);
+  show($('opd'), !baking || tossing);
+  if (tossing) {
+    const q = (c / 0.4) * 3,
+      up = sin((q % 1) * PI);
+    joint(m, 'armF', -66 - up * 16);
+    joint(m, 'armB', -74 - up * 16);
+    joint(m, 'dough', sin(q * 9) * 14 * up, 2, -up * 24, 0.85 + up * 0.4, 1 + up * 0.5);
+    joint(m, 'head', -6 * up);
+  } else if (baking) {
+    const lean = reach * 0.7;
+    joint(m, 'body', lean);
+    joint(m, 'head', lean * 0.6, lean * 0.35);
+    joint(m, 'armF', -64 - reach * 0.6 + proud, lean * 0.3);
+    joint(m, 'armB', -72 - reach * 0.6 + proud, lean * 0.3);
+    for (const n of ['peel', 'raw', 'done']) joint(m, n, 0, reach, proud * 0.5);
+  }
+}
 // how fast something is moving, and a stride that matches the distance covered so feet do not slide
 const stride = (id, T, k = 0.2) => {
   const n = NODES[id],
@@ -401,6 +449,7 @@ function pose(T) {
     if (!vis('cr' + i, T)) return;
     const [v, ph] = stride('cr' + i, T, 0.16);
     poseRat(m, v > 20 ? 1 : 0, ph, i);
+    m.bat[0].style.display = T > rexT + 1 ? '' : 'none'; // batons are for the runway, not for digging
     joint(m, 'bat', v > 20 ? 0 : sin(clock * 6 + i * 0.9) * 24);
   });
   if (vis('ratx', T)) {

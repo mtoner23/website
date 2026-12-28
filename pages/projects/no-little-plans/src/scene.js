@@ -48,6 +48,7 @@ const groundLayer = () =>
     { o: 0 },
   ) +
   woods +
+  g('dig', digSite(), { x: RINK[0], y: RINK[1], s: 0 }) +
   g('rink', `<g transform="scale(1.45)">${rink}</g>`, { x: RINK[0], y: RINK[1], s: 0 }) +
   '<g id="FXB"></g><g id="tboats"></g><g id="boats"></g>';
 // everything standing up. The order here does not matter: engine/depth.js sorts them by where their feet are
@@ -132,8 +133,8 @@ const standingLayer = () =>
   ) +
   cornNode() +
   stands() +
-  g('ovn', ovenA, { x: 522, y: 400, s: 0, g: 400 }) +
-  g('chef', `<g id="chf0">${chefA()}</g>`, { x: 640, y: 420, s: 0 }) +
+  g('ovn', ovenA, { x: KITCHEN.x, y: KITCHEN.y, s: 0 }) +
+  g('chef', `<g id="chf0">${chefA()}</g>`, { x: CHEF.x, y: CHEF.y, s: 0 }) +
   g('bean', bk(beanA0, [-104, -84, 104, 30], 3), { x: BEAN[0], y: BEAN[1], s: 0 }) +
   g(
     'dogw',

@@ -9,18 +9,19 @@ function popTheCorn(t) {
   expressTs.push(nx - 1500 / 430);
   shake('all', t + 0.6, 3.4, 2);
   shake('ccob', t + 0.5, 3.6, 4);
+  job('chef', t + 0.6, t + 4.2, 'scared', 1);
   K('cmo', t + 0.6, 0.05, { s: 0 });
   K('cmo2', t + 0.6, 0.2, { s: 1.3 }, 'back');
   K('steam', t + 0.4, 0.5, { o: 1 });
   for (let i = 0; i < 5; i++) {
     K('ovn', t + 0.6 + i * 0.7, 0.15, { s: 1.5 }, 'out');
     K('ovn', t + 0.75 + i * 0.7, 0.4, { s: 1.4 }, 'el');
-    bits(t + 0.7 + i * 0.7, 522, 376, 7, ['#ff6b3d', '#ffd24a'], {
+    bits(t + 0.7 + i * 0.7, KITCHEN.x - 11, KITCHEN.y - 44, 9, ['#ff6b3d', '#ffd24a'], {
       to: [LOOP.x, LOOP.y - 90],
       fan: 40,
-      h: 40,
-      size: [4, 8],
-      dur: [0.5, 0.7],
+      h: 70,
+      size: [4, 9],
+      dur: [0.55, 0.75],
     });
   }
   for (let i = 0; i < 7; i++) {

@@ -56,7 +56,7 @@ function drawCritter(T, lead) {
       const e = EASE.io(bd);
       x = mix(at(pn, 'x', T), tx, e);
       y = mix(at(pn, 'y', T), ty, e) - Math.sin(bd * PI) * 50;
-      sx = -1;
+      sx = tx < at(pn, 'x', T) ? -1 : 1;
       fly = true;
       riding = false;
       pg.__g = 700;

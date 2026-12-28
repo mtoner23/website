@@ -6,20 +6,10 @@ const LOT_PARTS = LOTS.map((_, k) =>
 );
 const partsIn = id =>
   [...$(id).querySelectorAll('[data-w]')].map(e => [e, e.dataset.w, ...e.dataset.c.split(',').map(Number)]);
-const KITCHEN_PARTS = [
-  ['ovn', partsIn('ovn')],
-  ['chef', partsIn('chef')],
-];
-let chefRig;
+const KITCHEN_PARTS = [['ovn', partsIn('ovn')]];
 function lotsMove(T) {
-  chefRig ??= RIGS('chef');
-  if (vis('chef', T)) {
-    const [v] = stride('chef', T),
-      ph = gait(v, T);
-    poseMan(chefRig, v > 8 ? 'walk' : 'carry', ph, 3, v > 8 ? 1 : 0);
-    if (v <= 8) joint(chefRig, 'armB', 12);
-  }
-  for (let k = 0; k < LOTS.length + 2; k++) {
+  if (vis('chef', T)) poseChef(T);
+  for (let k = 0; k < LOTS.length + KITCHEN_PARTS.length; k++) {
     const X_ = k >= LOTS.length ? KITCHEN_PARTS[k - LOTS.length] : 0;
     if (X_ ? !vis(X_[0], T) : !vis('lb' + k, T) || at(NODES['lb' + k], 'u', T) < 0.01) continue;
     const c = clock + k * 1.7;

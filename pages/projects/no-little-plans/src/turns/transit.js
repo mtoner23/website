@@ -94,7 +94,7 @@ function northIt(t) {
   K('pig', m + 0.35, 0.06, { sy: 0.8 });
   K('pig', m + 0.41, 0.4, { sy: 1 }, 'el');
   K('case', m + 0.5, 0.4, { s: 1 }, 'back');
-  boardT = nextAngle(m + 1.1, 5.5) - 0.4;
+  boardT = m + 1.1; // it can catch the train anywhere on the loop
   const cross = nextAngle(boardT + 0.9, LOOP_ENTRY - 2.6),
     x = cross - 1500 / 430;
   expressTs.push(x);
@@ -114,7 +114,7 @@ function landfill(t, now) {
   const who = crew(t, hx, hy, 2),
     ready = Math.max(
       t + 1.4,
-      ...who.map((i, k) => walkTo(i, Math.max(t, busyUntil[i] || 0), hx + (k ? 54 : -54), hy + 6, 480)),
+      ...who.map((i, k) => walkTo(i, Math.max(t, busyUntil[i] || 0), hx + (k ? 54 : -30), hy + (k ? 6 : 26), 480)),
     );
   haulT = nextAngle(ready + 0.8, HAUL_EXIT);
   // they rake for as long as the train takes to come round
@@ -130,7 +130,10 @@ function landfill(t, now) {
   // one stop at the heap: shovel until it is gone and every car is piled high
   const q0 = haulT + 0.85,
     SHOVEL = 2.4;
-  who.forEach((i, n) => job(i, q0 - 0.1, q0 + SHOVEL, 'dig', n ? -1 : 1));
+  who.forEach((i, n) => {
+    job(i, q0 - 0.1, q0 + SHOVEL, 'dig', n ? -1 : 1);
+    busyUntil[i] = wt(walkTo(i, q0 + SHOVEL + 0.1, FOLK[i][0], FOLK[i][1], 300));
+  });
   for (let j = 0; j < 15; j++) {
     const p = pos(HAUL_S + stop - 28 - (j % 3) * CAR_GAP);
     bits(q0 + j * 0.15, hx, hy - 26 + j, 7, DIRT, {

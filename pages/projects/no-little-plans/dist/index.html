@@ -703,7 +703,7 @@ const SHACKS = [
 // where people run while the shacks burn, by person: the beach, or the riverbank for the one furthest west
 const SAFE = {
   8: [424, 498],
-  1: [640, 556],
+  1: [646, 540],
   2: [664, 546],
   12: [690, 536],
   11: [714, 525],
@@ -731,7 +731,7 @@ const FLAMES = [
   [820, 420, 1.2],
   [880, 430, 1],
   [760, 350, 1],
-  [660, 400, 1.2],
+  [606, 462, 1.2],
   [-60, 430, 1.2],
   [40, 480, 1.1],
   [190, 575, 1.2],
@@ -748,7 +748,7 @@ const CHAIRS = [
   [250, 440],
   [352, 515],
   [470, 585],
-  [560, 505],
+  [318, 590],
   [640, 470],
   [735, 395],
   [790, 470],
@@ -967,19 +967,19 @@ const TOWN = [
 ];
 const FOLK = [
   [20, 512, '#d8122f'],
-  [548, 508, '#7a3fa0'],
-  [588, 502, '#f08a24'],
+  [528, 530, '#7a3fa0'],
+  [572, 536, '#f08a24'],
   [70, 474, '#1f77b4'],
   [436, 244, '#d8122f'],
-  [690, 476, '#f08a24'],
+  [608, 544, '#f08a24'],
   [742, 410, '#7a3fa0'],
   [262, 452, '#1f8a4c'],
-  [505, 502, '#1f77b4'],
+  [492, 522, '#1f77b4'],
   [96, 446, '#d8122f'],
   [826, 462, '#f08a24'],
-  [704, 456, '#1f8a4c'],
-  [662, 432, '#7a3fa0'],
-  [742, 488, '#1f77b4'],
+  [782, 478, '#1f8a4c'],
+  [774, 404, '#7a3fa0'],
+  [644, 546, '#1f77b4'],
   [120, 596, '#e0a020'],
   [198, 520, '#d8122f'],
 ];
@@ -1002,7 +1002,7 @@ const SPOT = {
   'corn>snow': [-104, 506],
   'river>snow': [540, 562],
   'dog>person': [742, 372],
-  'snow>person': [-30, 540],
+  'snow>person': [-66, 536],
   'fire>person': [-70, 566],
 };
 const LOTS = Object.values(SPOT);
@@ -1023,6 +1023,8 @@ const PARK_THINGS = [
 ];
 const BEAN = [664, 506];
 const RAT_HOLE = [566, 246]; // open ground between the Loop and the hot dog
+const KITCHEN = { x: 628, y: 462 }; // out in front of the loop, on a burned shack
+const CHEF = { x: 533, y: 470, bigX: 502 }; // left of the oven, and further left once it is huge
 const HEAP = [744, 470]; // where the rubble is piled, beside the haul track
 const RINK = [1000, 534]; // out on the peninsula
 // the park on the peninsula: x, y, what (index into pkA), size
@@ -1034,7 +1036,7 @@ const PENINSULA_PARK = [
   [1092, 524, 0, 0.5],
   [958, 508, 2, 0.5],
   [914, 536, 0, 0.55],
-  [1056, 546, 2, 0.5],
+  [1098, 550, 2, 0.5],
   [966, 574, 1, 0.5],
   [1118, 506, 4, 0.7],
   [926, 564, 5, 0.8],
@@ -2997,6 +2999,7 @@ const SPRAWL = [];
       FARMS.some(([X, Y, w, h]) => Math.abs(x - X) / (w + 20) + Math.abs(y - Y) / (h + 14) < 1) ||
       TREES.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 44) ||
       LANDMARKS.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 30 + 34 * q[3]) ||
+      TOWN.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 60) ||
       LOTS.some(q => Math.hypot(q[0] - x, (q[1] - y) * 2) < 60) ||
       (x > 870 && y > 330)
     )
@@ -3311,39 +3314,122 @@ const cornNode = () =>
 const cornIcon = () => STKG.stk0; // one stalk out of the fields
 
 // ---- art/kitchen.js
-// The pizza guy and his oven.
+// The pizza guy and his oven. The dough, the paddle and the pizza are moved by poseChef().
 
-// ----- the kitchen: the last bit of the fire, looked after by one guy
+const pizza = (x, y, k, crust = '#d98f3d', top = '#ffcf4a', bits = '#c4482a') =>
+  `<g transform="translate(${x} ${y}) scale(${k})">` +
+  el(0, 0, 10, 4, crust) +
+  el(0, -0.8, 7.8, 2.8, top) +
+  (bits ? ci(-3.4, -1, 1.4, bits) + ci(1, 0.2, 1.4, bits) + ci(4, -1.6, 1.4, bits) : '') +
+  '</g>';
+const paddle = (load = '') => ln('M0 0H34', '#a86a3c', 2.6) + el(43, 0, 11, 4.2, '#c98f58') + load;
 const ovenA =
+  el(4, 3, 82, 13, '#2a4a2f44') +
+  // logs for the fire
+  ink(ci(66, -5, 7, '#a86a3c') + ci(80, -4, 7, '#a86a3c') + ci(73, -15, 7, '#b87a48'), 4) +
+  [
+    [66, -5],
+    [80, -4],
+    [73, -15],
+  ]
+    .map(([x, y]) => ci(x, y, 3.6, '#e0b07a') + ci(x, y, 1.3, '#a86a3c'))
+    .join('') +
   ink(
-    p_('M-44 0C-46-66 46-66 44 0Z', '#c4634a') +
-      rc(10, -80, 16, 34, 2, '#99432f') +
-      rc(-52, -4, 104, 9, 3, '#8b97a1') +
-      p_('M-22 0C-22-34 22-34 22 0Z', '#2a1a16'),
+    rc(20, -104, 20, 40, 2, '#a34a35') +
+      rc(16, -110, 28, 9, 2, '#8b97a1') +
+      p_('M-56-14C-60-94 60-94 56-14Z', '#cf6a4c') +
+      p_('M22-69C48-60 57-42 56-14H34C40-38 36-56 22-69Z', '#a94f38') +
+      rc(-63, -15, 126, 17, 4, '#aab4bc'),
     4,
   ) +
-  ln('M-38-20H-26M-34-34H-20M-8-46H12M24-34H36M26-18H40', '#8a3a28', 2.6) +
-  wg('flick', 0, 0, flame(-14, -26, 0.6)) +
-  [0, 1, 2].map(i => wg('puff' + i, 18, -82, ci(18, -82, 8, '#ffffffcc'))).join('');
-const chefA = () =>
-  man(
-    '#ffffff',
-    3,
-    ink(p_('M-8-33V-40C-16-42-14-54-5-52-2-58 5-58 7-52 15-53 15-42 8-40V-33Z', '#fff'), 2.4),
-    '<g transform="translate(10 -14)">' +
-      wg(
-        'toss',
+  rc(-61, -4, 122, 5, 2, '#87929b') +
+  ln('M-34-13V-4M8-4V1M38-13V-4M-52-4V1', '#6f7a83', 2) +
+  ln('M-44-44H-36M-47-30H-40M-30-60H-20M-8-68H8M30-50H38M42-32H50M40-22H46M24-90H32M28-80H36', '#8a3a28', 2.6) +
+  ln('M-40-52Q-32-66-18-70', '#e88f70', 4) +
+  // the arch, and the fire inside it
+  ink(p_('M-40-15V-28C-40-64 24-64 24-28V-15Z', '#e9a77c'), 3) +
+  ln('M-39-34L-31-31M-31-48L-25-41M-8-55V-46M15-48L9-41M23-34L15-31', '#b5653f', 2.4) +
+  p_('M-31-15V-28C-31-53 15-53 15-28V-15Z', '#2a1210') +
+  p_('M-31-15V-20C-20-32 6-32 15-20V-15Z', '#8a2f14') +
+  wg('flick', -8, -15, flame(-37, -53, 0.92) + flame(-15, -45, 0.72)) +
+  `<g id="opz">${ink(pizza(-8, -18, 1.5), 2)}</g>` +
+  `<g id="opd"><g transform="translate(60 0) rotate(-104)">${ink(paddle(), 3)}</g></g>` +
+  [0, 1, 2].map(i => wg('puff' + i, 30, -112, ci(30, -112, 9, '#ffffffcc'))).join('');
+const chefA = () => {
+  const skin = '#f0bd92',
+    coat = '#ffffff',
+    legs = '#3b3f4a';
+  return rigg(
+    'chef',
+    el(0, 0.5, 12, 4, '#2a4a2f44') +
+      part('legB', -3.4, -11, rc(-6.2, -12, 5.4, 11.5, 2, dark(legs)) + rc(-6.4, -2.6, 8, 3.2, 1.6, '#2a2320')) +
+      part('armB', -6.5, -21.5, ln('M-6.500-21L-9-13', '#d5dbe2', 4.4) + ci(-9.2, -12, 2.2, dark(skin, 0.88))) +
+      part('legF', 3.2, -11, rc(0.6, -12, 5.4, 11.5, 2, legs) + rc(0.4, -2.6, 8, 3.2, 1.6, '#3a302b')) +
+      part(
+        'body',
         0,
-        0,
-        ink(el(0, -4, 13, 5, '#d98f3d') + el(0, -5, 10, 3.6, '#ffcf4a'), 2.6) +
-          ci(-3, -5, 1.8, '#c4482a') +
-          ci(4, -4.5, 1.8, '#c4482a'),
+        -11,
+        p_('M-10-10C-12-19-8-25.500 0-25.500S12-19 10-10Q0-7-10-10Z', coat) +
+          p_('M3-25.200C9-24 11.500-19 10-10Q7.500-8.900 5-8.600 9-16 3-25.200Z', '#dfe5ea') +
+          p_('M-10.600-15Q0-11.500 10.600-15L10-8Q0-4.500-10-8Z', '#d8412f') +
+          ci(-1.4, -20, 0.9, '#8b97a1') +
+          ci(3.6, -20, 0.9, '#8b97a1') +
+          ci(-1.4, -16.4, 0.9, '#8b97a1') +
+          ci(3.6, -16.4, 0.9, '#8b97a1') +
+          p_('M-5-25.500Q1-22 7-25.500L5-22.500Q1-20.500-3-22.500Z', '#2f9e5b'),
       ) +
-      '</g>',
+      part(
+        'head',
+        0,
+        -24,
+        ci(0, -31, 7.4, skin) +
+          p_('M-7.500-30C-8.500-35-6-37-3-37.500L-3.600-31C-5-30-6-28.500-7.500-30Z', '#4a2a22') +
+          // the hat sits on top of his head, clear of his face
+          p_('M-7.500-41C-14-43-13-52-6.500-51C-5-57 6-57 7.500-51C14-52 15-43 8-41Z', '#ffffff') +
+          rc(-7.4, -42, 15.4, 6, 1.6, '#eef2f5') +
+          ln('M-3-44V-48M3.500-44V-49', '#c9d2d9', 1.2) +
+          part('eyes', 3, -31.5, ci(1.4, -31.6, 1.15, '#221c1c') + ci(5.4, -31.6, 1.15, '#221c1c')) +
+          ci(-2, -28.4, 1.5, '#e8836a66') +
+          ci(4, -29.8, 1.5, '#e0a37a') +
+          p_(
+            'M3.600-28.600C2-29.200-1.500-28-2-25.800 0-26.800 2-25.600 3.600-26.800 5.200-25.600 7.200-26.800 8.800-25.800 8.400-28 5.400-29.200 3.600-28.600Z',
+            '#3a221c',
+          ),
+      ) +
+      part('peel', 14, -19, `<g transform="translate(6 -18)">${paddle()}</g>`) +
+      `<g data-n="raw" data-c="49,-19">${ink(pizza(49, -20, 0.95, '#ecd6a8', '#f8eccb', ''), 2.4)}</g>` +
+      `<g data-n="done" data-c="49,-19">${ink(pizza(49, -20.5, 1.05), 2.4)}</g>` +
+      `<g data-n="dough" data-c="16,-24">${ink(pizza(16, -24, 0.95, '#ecd6a8', '#f8eccb', ''), 2.4)}</g>` +
+      part(
+        'armF',
+        6,
+        -21.5,
+        ln('M6-21L9-13', '#eef2f5', 4.6) +
+          ci(9.2, -12, 2.4, skin) +
+          `<g class="held trowel">${ink(ln('M9-12L15-14', '#8a5a34', 2.4) + p_('M14-18L24-15.500 14.500-10.500Z', '#aab4bc'), 2.4)}</g>`,
+      ),
   );
+};
 
 // ---- art/museums.js
 // The museum campus and The Bean.
+
+// the dinosaur dig: a hole with a skull coming out of it. The rink goes on top of it later
+const digSite = () =>
+  ink(el(0, 0, 46, 17, '#8a5a38'), 3) +
+  el(0, -1, 34, 11, '#2a1a14') +
+  g(
+    'skl',
+    `<g transform="translate(-22 44) scale(.62)">${ink(
+      p_('M8-86C6-109 30-115 46-107L73-99Q80-92 73-85L48-81 18-77Z', BONE) +
+        ci(30, -97, 6, '#3a2f28') +
+        ci(66, -93, 2.4, '#3a2f28') +
+        p_('M8-86L18-66H46L62-82Z', BONE),
+      5,
+    )}</g>`,
+    { y: 0, s: 0 },
+  ) +
+  p_('M-45 1A46 17 0 0 0 45 1L34 0A34 11 0 0 1-34 0Z', '#a87148');
 
 // ----- The Bean
 const beanA0 = (() => {
@@ -3807,6 +3893,7 @@ const groundLayer = () =>
     { o: 0 },
   ) +
   woods +
+  g('dig', digSite(), { x: RINK[0], y: RINK[1], s: 0 }) +
   g('rink', `<g transform="scale(1.45)">${rink}</g>`, { x: RINK[0], y: RINK[1], s: 0 }) +
   '<g id="FXB"></g><g id="tboats"></g><g id="boats"></g>';
 // everything standing up. The order here does not matter: engine/depth.js sorts them by where their feet are
@@ -3891,8 +3978,8 @@ const standingLayer = () =>
   ) +
   cornNode() +
   stands() +
-  g('ovn', ovenA, { x: 522, y: 400, s: 0, g: 400 }) +
-  g('chef', `<g id="chf0">${chefA()}</g>`, { x: 640, y: 420, s: 0 }) +
+  g('ovn', ovenA, { x: KITCHEN.x, y: KITCHEN.y, s: 0 }) +
+  g('chef', `<g id="chf0">${chefA()}</g>`, { x: CHEF.x, y: CHEF.y, s: 0 }) +
   g('bean', bk(beanA0, [-104, -84, 104, 30], 3), { x: BEAN[0], y: BEAN[1], s: 0 }) +
   g(
     'dogw',
@@ -4237,16 +4324,19 @@ const west = (x, y) => {
     b = RIVER[i + 1];
   return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0;
 };
-const clearOfLoop = (a, b) => {
+// walk around the loop, or just around the corn while there is no loop yet
+const clearOfLoop = (a, b, r) => {
   for (let k = 0; k <= 12; k++) {
     const x = mix(a[0], b[0], k / 12) - LOOP.x,
       y = (mix(a[1], b[1], k / 12) - LOOP.y) * 2;
-    if (Math.hypot(x, y) < 176) return false;
+    if (Math.hypot(x, y) < r) return false;
   }
   return true;
 };
-const way = (a, b) => {
-  if (clearOfLoop(a, b)) return [b];
+const way = (a, b, t) => {
+  const loop = t >= rampT - 1,
+    r = loop ? 226 : 90;
+  if (clearOfLoop(a, b, loop ? 176 : 70)) return [b];
   const an = p => Math.atan2((p[1] - LOOP.y) * 2, p[0] - LOOP.x),
     A = an(a);
   let d = an(b) - A;
@@ -4255,19 +4345,19 @@ const way = (a, b) => {
   const n = Math.ceil(Math.abs(d) / 0.4),
     o = [];
   for (let k = 1; k < n; k++)
-    o.push([LOOP.x + Math.cos(A + (d * k) / n) * 226, LOOP.y + Math.sin(A + (d * k) / n) * 113]);
+    o.push([LOOP.x + Math.cos(A + (d * k) / n) * r, LOOP.y + (Math.sin(A + (d * k) / n) * r) / 2]);
   o.push(b);
   return o;
 };
 const route = (a, b, t) => {
-  if (t < riverT || west(...a) === west(...b)) return way(a, b);
+  if (t < riverT || west(...a) === west(...b)) return way(a, b, t);
   const L = [
       [300, 574],
       [452, 590],
     ],
     E_ = [452, 500];
   if (t < bridgeT) return [b];
-  return west(...a) ? [...L, E_, ...way(E_, b)] : [...way(a, E_), L[1], ...(b[0] < 380 ? [L[0]] : []), b];
+  return west(...a) ? [...L, E_, ...way(E_, b, t)] : [...way(a, E_, t), L[1], ...(b[0] < 380 ? [L[0]] : []), b];
 };
 // rubber ring on at one bank, off at the other
 const swimAcross = (i, t, d, a, b) => {
@@ -4661,7 +4751,7 @@ function northIt(t) {
   K('pig', m + 0.35, 0.06, { sy: 0.8 });
   K('pig', m + 0.41, 0.4, { sy: 1 }, 'el');
   K('case', m + 0.5, 0.4, { s: 1 }, 'back');
-  boardT = nextAngle(m + 1.1, 5.5) - 0.4;
+  boardT = m + 1.1; // it can catch the train anywhere on the loop
   const cross = nextAngle(boardT + 0.9, LOOP_ENTRY - 2.6),
     x = cross - 1500 / 430;
   expressTs.push(x);
@@ -4681,7 +4771,7 @@ function landfill(t, now) {
   const who = crew(t, hx, hy, 2),
     ready = Math.max(
       t + 1.4,
-      ...who.map((i, k) => walkTo(i, Math.max(t, busyUntil[i] || 0), hx + (k ? 54 : -54), hy + 6, 480)),
+      ...who.map((i, k) => walkTo(i, Math.max(t, busyUntil[i] || 0), hx + (k ? 54 : -30), hy + (k ? 6 : 26), 480)),
     );
   haulT = nextAngle(ready + 0.8, HAUL_EXIT);
   // they rake for as long as the train takes to come round
@@ -4697,7 +4787,10 @@ function landfill(t, now) {
   // one stop at the heap: shovel until it is gone and every car is piled high
   const q0 = haulT + 0.85,
     SHOVEL = 2.4;
-  who.forEach((i, n) => job(i, q0 - 0.1, q0 + SHOVEL, 'dig', n ? -1 : 1));
+  who.forEach((i, n) => {
+    job(i, q0 - 0.1, q0 + SHOVEL, 'dig', n ? -1 : 1);
+    busyUntil[i] = wt(walkTo(i, q0 + SHOVEL + 0.1, FOLK[i][0], FOLK[i][1], 300));
+  });
   for (let j = 0; j < 15; j++) {
     const p = pos(HAUL_S + stop - 28 - (j % 3) * CAR_GAP);
     bits(q0 + j * 0.15, hx, hy - 26 + j, 7, DIRT, {
@@ -4962,11 +5055,14 @@ TURNS.fire = function (t, now, was, o) {
   } else k0 = t + 1.6;
   K('lamp', k0, 0.5, { r: 82 }, 'el');
   bits(k0 + 0.1, 572, 450, 8, ['#ffd24a', '#ff6b3d'], { r0: 12, r1: 46, h: 30, size: [3, 6] });
-  hands().forEach(i => {
-    const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 212 : 180, 556]; // stay on your own bank
-    walkTo(i, k0 + 0.7, x, y, 440);
-    job(i, k0 + 0.7, k0 + 5, 'scared');
-  });
+  const runForIt = now.fire < 2 && !was.snow && early(o); // no time to stand and watch: straight to the lake
+  if (runForIt) hands().forEach(i => job(i, k0 + 0.4, k0 + 4, 'scared'));
+  else
+    hands().forEach(i => {
+      const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 212 : 180, 556]; // stay on your own bank
+      walkTo(i, k0 + 0.7, x, y, 440);
+      job(i, k0 + 0.7, k0 + 5, 'scared');
+    });
   up(k0 + 0.2, 'fire', 1, 0, 0, was.critter ? 'A rat knocks the lantern over.' : 'The lantern goes over.');
   cam(k0 + 1.2, 500, 370, 1.2);
   let e = slow(k0 - 0.4, 1.25, () => {
@@ -5040,8 +5136,8 @@ TURNS.fire = function (t, now, was, o) {
           size: [4, 8],
         });
       up(t + 4.4, 'fire', 2, 640, 400, 'The river stops it from burning everything else.');
-      if (now.corn === 3) up(t + 5.2, 'corn', 3, LOOP.x + 100, LOOP.y - 250, 'The corn is toasted.');
-      return t + 6.2;
+      if (now.corn === 3) up(t + 6, 'corn', 3, LOOP.x + 100, LOOP.y - 250, 'The corn is toasted.');
+      return t + (now.corn === 3 ? 7 : 6.2);
     }
     if (early(o)) {
       FLAMES.forEach((q, i) => {
@@ -5058,7 +5154,7 @@ TURNS.fire = function (t, now, was, o) {
         K('home', t + 3, 0.5, { s: 0 }, 'in');
       }
       shake('all', t + 1.3, 1.4, 3);
-      const inLake = swim(t + 2.4);
+      const inLake = swim(t + 1.2);
       say(t + 4, 'With no river to stop it, everything burns.');
       return Math.max(t + 6.6, inLake + 0.8);
     }
@@ -5077,24 +5173,35 @@ TURNS.fire = function (t, now, was, o) {
   }
   return e;
 };
-// one guy keeps the last of the fire going
+// one guy builds an oven over the last of the fire
 function kitchen(t) {
-  cam(t - 0.2, 520, 340, 2.1);
-  K('fl11', t - 1, 0.01, { x: 522, y: 400 });
-  K('fl11', t - 0.9, 0.4, { s: 0.8 }, 'el');
+  const { x, y } = KITCHEN,
+    station = trainInT < NO;
+  cam(t - 0.2, 560, 400, 2);
+  K('fl11', t - 1, 0.01, { x, y });
+  K('fl11', t - 0.9, 0.4, { s: 1 }, 'el');
   say(t, 'One bit of fire is left. A guy starts making pizzas on it.');
-  K('chef', t, 0.01, { x: 640, y: 420 });
-  K('chef', t + 0.05, 0.2, { s: 1.45 });
-  go('chef', t + 0.1, 0.7, 582, 394, 'lin');
-  K('ovn', t + 0.9, 0.01, { s: 0.85, sy: 0.05 });
-  for (let k = 0; k < 4; k++) {
-    K('ovn', t + 0.9 + k * 0.25, 0.17, { sy: (k + 1) / 4 + 0.05 }, 'out');
-    dust(t + 1 + k * 0.25, 522, 400);
+  // he comes out of the station, or from behind the hot dog
+  K('chef', t, 0.01, station ? { x: STATION[0] + 44, y: STATION[1] + 14 } : { x: DOG.x - 30, y: DOG.y + 6 });
+  K('chef', t + 0.02, 0.2, { s: 1.5 }, 'back');
+  go('chef', t + 0.15, 1.1, CHEF.x, CHEF.y, 'lin');
+  const a = t + 1.3,
+    BUILD = 1.7;
+  job('chef', a, a + BUILD, 'hammer', 1);
+  K('ovn', a - 0.1, 0.01, { sy: 0.04 });
+  K('ovn', a, 0.01, { s: 1 });
+  for (let k = 0; k < 5; k++) {
+    K('ovn', a + (k * BUILD) / 5, 0.16, { sy: (k + 1) / 5 }, 'out');
+    dust(a + 0.08 + (k * BUILD) / 5, x, y);
   }
-  K('fl11', t + 1.4, 0.2, { s: 0 });
-  K('ovn', t + 1.95, 0.6, { sy: 1 }, 'el');
-  up(t + 2, 'fire', 3, 512, 330, 'It is a kitchen now.');
-  return t + 3.6;
+  K('lamp', a, 0.25, { s: 0 }, 'in'); // the lantern goes in the wall
+  K('fl11', a + 0.5, 0.3, { s: 0 });
+  const done = a + BUILD;
+  K('ovn', done, 0.07, { sy: 0.92, sx: 1.05 });
+  K('ovn', done + 0.07, 0.5, { sy: 1, sx: 1 }, 'el');
+  job('chef', done, done + 0.9, 'cheer');
+  up(done + 0.1, 'fire', 3, x - 8, y - 130, 'It is a kitchen now.');
+  return done + 1.9;
 }
 // the rest of the new land is a park
 function peninsulaPark(t) {
@@ -5392,7 +5499,19 @@ function digUpDinosaur(M) {
   cam(M - 0.3, 1030, 490, 1.6);
   [0, 1, 2, 3].forEach(i => {
     K('cr' + i, M, 0.01, { o: 1, x: 1010 + i * 14, y: 436, sx: -1 });
-    go('cr' + i, M + 0.05, 0.9, 1004 + (i % 2) * 56, 526 + (i >> 1) * 18, 'out');
+    const [x, y] = RINK;
+    go(
+      'cr' + i,
+      M + 0.05,
+      0.9,
+      ...[
+        [x - 60, y - 14],
+        [x + 62, y - 14],
+        [x - 50, y + 16],
+        [x + 54, y + 16],
+      ][i],
+      'out',
+    );
     K('cr' + i, M + 1, 0.01, { sx: i % 2 ? -1 : 1 });
     for (let k = 0; k < 6; k++) {
       K('cr' + i, M + 1 + k * 0.26, 0.13, { r: 12 }, 'io');
@@ -5400,13 +5519,17 @@ function digUpDinosaur(M) {
     }
     K('cr' + i, M + 2.6, 0.1, { r: 0 });
   });
-  bits(M + 1.1, 1030, 536, 26, ['#8a5a38', '#b07b50', B0], { r0: 24, r1: 80, h: 70, size: [4, 8], spread: 1.5 });
-  rexT = M + 3.4;
-  cam(rexT - 1.2, 500, 320, 1.3);
+  bits(M + 1.1, ...RINK, 26, ['#8a5a38', '#b07b50', B0], { r0: 24, r1: 80, h: 70, size: [4, 8], spread: 1.3 });
+  K('dig', M + 1.1, 1.1, { s: 1 }, 'out');
+  K('skl', M + 2.1, 0.5, { s: 1 }, 'back');
+  rexT = M + 4.1;
+  // it leaves in pieces and puts itself together on the train
+  K('skl', rexT - 1, 0.15, { s: 0 }, 'in');
+  cam(rexT - 0.95, 500, 320, 1.3);
   const q = pos(trainAt(rexT) - 20),
     rx = q[0],
     ry = q[1] / 2 - 75;
-  bits(rexT - 1, 1030, 536, 14, [B0, '#e9dcb8'], { to: [rx, ry], h: 170, size: [5, 9], dur: [0.8, 1], spread: 0.15 });
+  bits(rexT - 1, ...RINK, 14, [B0, '#e9dcb8'], { to: [rx, ry], h: 170, size: [5, 9], dur: [0.8, 1], spread: 0.15 });
   poof(rexT, rx, ry);
   K('fPig', rexT, 0.01, { s: 0 });
   K('fRex', rexT, 0.5, { s: 1 }, 'back');
@@ -5462,21 +5585,25 @@ function openMarket(M) {
   up(M + 1.6, 'snow', 3, 300, 520, 'A Christmas market pops up.');
   cam(M + 2.3, 960, 510, 1.7);
   say(M + 2.8, 'And a rink, out on the peninsula.');
+  K('dig', M + 3, 0.2, { s: 0 });
   K('rink', M + 3, 0.8, { s: 1 }, 'el');
   bits(M + 3, ...RINK, 14, ['#fff', '#dbe8f1'], { r0: 24, r1: 70, h: 30, size: [3, 8] });
   return M + 4.6;
 }
 function bigOven(M) {
-  cam(M - 0.2, 480, 350, 1.7);
+  const { x, y } = KITCHEN;
+  cam(M - 0.2, 540, 390, 1.7);
   const q = M + 0.2;
-  K('chef', q, 0.8, { x: 594, y: 398 }, 'io');
-  [1, 1.2, 1.42].forEach((z, k) => {
+  go('chef', q, 0.35, CHEF.bigX, CHEF.y + 2, 'lin');
+  job('chef', q + 0.35, q + 1.7, 'hammer', 1);
+  job('chef', q + 1.7, q + 2.8, 'cheer');
+  [1.12, 1.25, 1.4].forEach((z, k) => {
     K('ovn', q + 0.2 + k * 0.5, 0.1, { sy: 0.84, sx: 1.1 });
     K('ovn', q + 0.3 + k * 0.5, 0.38, { s: z, sy: 1, sx: 1 }, 'back');
-    bits(q + 0.3 + k * 0.5, 522, 400, 8, ['#c4634a', '#99432f', '#e5cd9d'], { r0: 30, r1: 90, h: 40, size: [4, 9] });
+    bits(q + 0.3 + k * 0.5, x, y, 8, ['#c4634a', '#99432f', '#e5cd9d'], { r0: 30, r1: 90, h: 40, size: [4, 9] });
     bump(q + 0.35 + k * 0.5, 3 + k * 2);
   });
-  up(q + 1.8, 'fire', 4, 540, 300, 'The little kitchen is now a very big oven.');
+  up(q + 1.8, 'fire', 4, x - 8, y - 172, 'The little kitchen is now a very big oven.');
   return q + 3;
 }
 
@@ -5622,18 +5749,19 @@ function popTheCorn(t) {
   expressTs.push(nx - 1500 / 430);
   shake('all', t + 0.6, 3.4, 2);
   shake('ccob', t + 0.5, 3.6, 4);
+  job('chef', t + 0.6, t + 4.2, 'scared', 1);
   K('cmo', t + 0.6, 0.05, { s: 0 });
   K('cmo2', t + 0.6, 0.2, { s: 1.3 }, 'back');
   K('steam', t + 0.4, 0.5, { o: 1 });
   for (let i = 0; i < 5; i++) {
     K('ovn', t + 0.6 + i * 0.7, 0.15, { s: 1.5 }, 'out');
     K('ovn', t + 0.75 + i * 0.7, 0.4, { s: 1.4 }, 'el');
-    bits(t + 0.7 + i * 0.7, 522, 376, 7, ['#ff6b3d', '#ffd24a'], {
+    bits(t + 0.7 + i * 0.7, KITCHEN.x - 11, KITCHEN.y - 44, 9, ['#ff6b3d', '#ffd24a'], {
       to: [LOOP.x, LOOP.y - 90],
       fan: 40,
-      h: 40,
-      size: [4, 8],
-      dur: [0.5, 0.7],
+      h: 70,
+      size: [4, 9],
+      dur: [0.55, 0.75],
     });
   }
   for (let i = 0; i < 7; i++) {
@@ -6580,6 +6708,54 @@ const vis = (id, T) => {
   const n = NODES[id];
   return at(n, 'o', T) > 0.01 && Math.abs(at(n, 's', T) * at(n, 'sy', T)) > 0.01;
 };
+// the pizza guy: toss the dough, slide it in on the paddle, wait, and pull out a pizza. One round takes BAKE seconds
+const BAKE = 7;
+const RIG_CHEF = RIGS('chef');
+const TROWEL = $('chef').querySelector('.trowel');
+function poseChef(T) {
+  const m = RIG_CHEF,
+    show = (e, on) => (e.style.display = on ? '' : 'none'),
+    [v] = stride('chef', T),
+    task = jobs.find(q => q[0] === 'chef' && T >= q[1] && T < q[2]),
+    how = task ? task[3] : v > 8 ? 'walk' : T > cheerT ? 'cheer' : 'bake',
+    baking = how === 'bake',
+    c = (clock % BAKE) / BAKE,
+    tossing = baking && c < 0.4,
+    // how far the paddle is pushed into the oven: once to put it in, once to get it out
+    push = [0.52, 0.86].reduce((a, q) => Math.max(a, 1 - Math.abs(c - q) / 0.07), 0),
+    inside = c > 0.52 && c < 0.86,
+    reach = baking && !tossing ? EASE.io(clamp(push)) * 13 : 0,
+    proud = baking && c > 0.93 ? sin(((c - 0.93) / 0.07) * PI) * -12 : 0;
+  poseMan(m, baking ? 'idle' : how, gait(v, T), 3);
+  if (how === 'cheer' || how === 'scared') {
+    // arms out wide, so his face shows
+    const w = sin(clock * (how === 'cheer' ? 12 : 20)) * 14;
+    joint(m, 'armF', -112 + w);
+    joint(m, 'armB', 112 - w);
+  }
+  show(TROWEL, how === 'hammer');
+  show(m.dough[0], tossing);
+  show(m.peel[0], baking && !tossing);
+  show(m.raw[0], baking && c >= 0.4 && c < 0.52);
+  show(m.done[0], baking && c >= 0.86);
+  show($('opz'), baking && inside);
+  show($('opd'), !baking || tossing);
+  if (tossing) {
+    const q = (c / 0.4) * 3,
+      up = sin((q % 1) * PI);
+    joint(m, 'armF', -66 - up * 16);
+    joint(m, 'armB', -74 - up * 16);
+    joint(m, 'dough', sin(q * 9) * 14 * up, 2, -up * 24, 0.85 + up * 0.4, 1 + up * 0.5);
+    joint(m, 'head', -6 * up);
+  } else if (baking) {
+    const lean = reach * 0.7;
+    joint(m, 'body', lean);
+    joint(m, 'head', lean * 0.6, lean * 0.35);
+    joint(m, 'armF', -64 - reach * 0.6 + proud, lean * 0.3);
+    joint(m, 'armB', -72 - reach * 0.6 + proud, lean * 0.3);
+    for (const n of ['peel', 'raw', 'done']) joint(m, n, 0, reach, proud * 0.5);
+  }
+}
 // how fast something is moving, and a stride that matches the distance covered so feet do not slide
 const stride = (id, T, k = 0.2) => {
   const n = NODES[id],
@@ -6684,6 +6860,7 @@ function pose(T) {
     if (!vis('cr' + i, T)) return;
     const [v, ph] = stride('cr' + i, T, 0.16);
     poseRat(m, v > 20 ? 1 : 0, ph, i);
+    m.bat[0].style.display = T > rexT + 1 ? '' : 'none'; // batons are for the runway, not for digging
     joint(m, 'bat', v > 20 ? 0 : sin(clock * 6 + i * 0.9) * 24);
   });
   if (vis('ratx', T)) {
@@ -7216,7 +7393,7 @@ function drawCritter(T, lead) {
       const e = EASE.io(bd);
       x = mix(at(pn, 'x', T), tx, e);
       y = mix(at(pn, 'y', T), ty, e) - Math.sin(bd * PI) * 50;
-      sx = -1;
+      sx = tx < at(pn, 'x', T) ? -1 : 1;
       fly = true;
       riding = false;
       pg.__g = 700;
@@ -7313,20 +7490,10 @@ const LOT_PARTS = LOTS.map((_, k) =>
 );
 const partsIn = id =>
   [...$(id).querySelectorAll('[data-w]')].map(e => [e, e.dataset.w, ...e.dataset.c.split(',').map(Number)]);
-const KITCHEN_PARTS = [
-  ['ovn', partsIn('ovn')],
-  ['chef', partsIn('chef')],
-];
-let chefRig;
+const KITCHEN_PARTS = [['ovn', partsIn('ovn')]];
 function lotsMove(T) {
-  chefRig ??= RIGS('chef');
-  if (vis('chef', T)) {
-    const [v] = stride('chef', T),
-      ph = gait(v, T);
-    poseMan(chefRig, v > 8 ? 'walk' : 'carry', ph, 3, v > 8 ? 1 : 0);
-    if (v <= 8) joint(chefRig, 'armB', 12);
-  }
-  for (let k = 0; k < LOTS.length + 2; k++) {
+  if (vis('chef', T)) poseChef(T);
+  for (let k = 0; k < LOTS.length + KITCHEN_PARTS.length; k++) {
     const X_ = k >= LOTS.length ? KITCHEN_PARTS[k - LOTS.length] : 0;
     if (X_ ? !vis(X_[0], T) : !vis('lb' + k, T) || at(NODES['lb' + k], 'u', T) < 0.01) continue;
     const c = clock + k * 1.7;

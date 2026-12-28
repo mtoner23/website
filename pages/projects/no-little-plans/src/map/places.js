@@ -25,7 +25,7 @@ const SHACKS = [
 // where people run while the shacks burn, by person: the beach, or the riverbank for the one furthest west
 const SAFE = {
   8: [424, 498],
-  1: [640, 556],
+  1: [646, 540],
   2: [664, 546],
   12: [690, 536],
   11: [714, 525],
@@ -53,7 +53,7 @@ const FLAMES = [
   [820, 420, 1.2],
   [880, 430, 1],
   [760, 350, 1],
-  [660, 400, 1.2],
+  [606, 462, 1.2],
   [-60, 430, 1.2],
   [40, 480, 1.1],
   [190, 575, 1.2],
@@ -70,7 +70,7 @@ const CHAIRS = [
   [250, 440],
   [352, 515],
   [470, 585],
-  [560, 505],
+  [318, 590],
   [640, 470],
   [735, 395],
   [790, 470],
@@ -289,19 +289,19 @@ const TOWN = [
 ];
 const FOLK = [
   [20, 512, '#d8122f'],
-  [548, 508, '#7a3fa0'],
-  [588, 502, '#f08a24'],
+  [528, 530, '#7a3fa0'],
+  [572, 536, '#f08a24'],
   [70, 474, '#1f77b4'],
   [436, 244, '#d8122f'],
-  [690, 476, '#f08a24'],
+  [608, 544, '#f08a24'],
   [742, 410, '#7a3fa0'],
   [262, 452, '#1f8a4c'],
-  [505, 502, '#1f77b4'],
+  [492, 522, '#1f77b4'],
   [96, 446, '#d8122f'],
   [826, 462, '#f08a24'],
-  [704, 456, '#1f8a4c'],
-  [662, 432, '#7a3fa0'],
-  [742, 488, '#1f77b4'],
+  [782, 478, '#1f8a4c'],
+  [774, 404, '#7a3fa0'],
+  [644, 546, '#1f77b4'],
   [120, 596, '#e0a020'],
   [198, 520, '#d8122f'],
 ];
@@ -324,7 +324,7 @@ const SPOT = {
   'corn>snow': [-104, 506],
   'river>snow': [540, 562],
   'dog>person': [742, 372],
-  'snow>person': [-30, 540],
+  'snow>person': [-66, 536],
   'fire>person': [-70, 566],
 };
 const LOTS = Object.values(SPOT);
@@ -345,6 +345,8 @@ const PARK_THINGS = [
 ];
 const BEAN = [664, 506];
 const RAT_HOLE = [566, 246]; // open ground between the Loop and the hot dog
+const KITCHEN = { x: 628, y: 462 }; // out in front of the loop, on a burned shack
+const CHEF = { x: 533, y: 470, bigX: 502 }; // left of the oven, and further left once it is huge
 const HEAP = [744, 470]; // where the rubble is piled, beside the haul track
 const RINK = [1000, 534]; // out on the peninsula
 // the park on the peninsula: x, y, what (index into pkA), size
@@ -356,7 +358,7 @@ const PENINSULA_PARK = [
   [1092, 524, 0, 0.5],
   [958, 508, 2, 0.5],
   [914, 536, 0, 0.55],
-  [1056, 546, 2, 0.5],
+  [1098, 550, 2, 0.5],
   [966, 574, 1, 0.5],
   [1118, 506, 4, 0.7],
   [926, 564, 5, 0.8],

@@ -36,11 +36,14 @@ TURNS.fire = function (t, now, was, o) {
   } else k0 = t + 1.6;
   K('lamp', k0, 0.5, { r: 82 }, 'el');
   bits(k0 + 0.1, 572, 450, 8, ['#ffd24a', '#ff6b3d'], { r0: 12, r1: 46, h: 30, size: [3, 6] });
-  hands().forEach(i => {
-    const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 212 : 180, 556]; // stay on your own bank
-    walkTo(i, k0 + 0.7, x, y, 440);
-    job(i, k0 + 0.7, k0 + 5, 'scared');
-  });
+  const runForIt = now.fire < 2 && !was.snow && early(o); // no time to stand and watch: straight to the lake
+  if (runForIt) hands().forEach(i => job(i, k0 + 0.4, k0 + 4, 'scared'));
+  else
+    hands().forEach(i => {
+      const [x, y] = i === 7 && wt(k0) < bridgeT ? [470, 494] : [i === 7 ? 212 : 180, 556]; // stay on your own bank
+      walkTo(i, k0 + 0.7, x, y, 440);
+      job(i, k0 + 0.7, k0 + 5, 'scared');
+    });
   up(k0 + 0.2, 'fire', 1, 0, 0, was.critter ? 'A rat knocks the lantern over.' : 'The lantern goes over.');
   cam(k0 + 1.2, 500, 370, 1.2);
   let e = slow(k0 - 0.4, 1.25, () => {
@@ -114,8 +117,8 @@ TURNS.fire = function (t, now, was, o) {
           size: [4, 8],
         });
       up(t + 4.4, 'fire', 2, 640, 400, 'The river stops it from burning everything else.');
-      if (now.corn === 3) up(t + 5.2, 'corn', 3, LOOP.x + 100, LOOP.y - 250, 'The corn is toasted.');
-      return t + 6.2;
+      if (now.corn === 3) up(t + 6, 'corn', 3, LOOP.x + 100, LOOP.y - 250, 'The corn is toasted.');
+      return t + (now.corn === 3 ? 7 : 6.2);
     }
     if (early(o)) {
       FLAMES.forEach((q, i) => {
@@ -132,7 +135,7 @@ TURNS.fire = function (t, now, was, o) {
         K('home', t + 3, 0.5, { s: 0 }, 'in');
       }
       shake('all', t + 1.3, 1.4, 3);
-      const inLake = swim(t + 2.4);
+      const inLake = swim(t + 1.2);
       say(t + 4, 'With no river to stop it, everything burns.');
       return Math.max(t + 6.6, inLake + 0.8);
     }
@@ -151,24 +154,35 @@ TURNS.fire = function (t, now, was, o) {
   }
   return e;
 };
-// one guy keeps the last of the fire going
+// one guy builds an oven over the last of the fire
 function kitchen(t) {
-  cam(t - 0.2, 520, 340, 2.1);
-  K('fl11', t - 1, 0.01, { x: 522, y: 400 });
-  K('fl11', t - 0.9, 0.4, { s: 0.8 }, 'el');
+  const { x, y } = KITCHEN,
+    station = trainInT < NO;
+  cam(t - 0.2, 560, 400, 2);
+  K('fl11', t - 1, 0.01, { x, y });
+  K('fl11', t - 0.9, 0.4, { s: 1 }, 'el');
   say(t, 'One bit of fire is left. A guy starts making pizzas on it.');
-  K('chef', t, 0.01, { x: 640, y: 420 });
-  K('chef', t + 0.05, 0.2, { s: 1.45 });
-  go('chef', t + 0.1, 0.7, 582, 394, 'lin');
-  K('ovn', t + 0.9, 0.01, { s: 0.85, sy: 0.05 });
-  for (let k = 0; k < 4; k++) {
-    K('ovn', t + 0.9 + k * 0.25, 0.17, { sy: (k + 1) / 4 + 0.05 }, 'out');
-    dust(t + 1 + k * 0.25, 522, 400);
+  // he comes out of the station, or from behind the hot dog
+  K('chef', t, 0.01, station ? { x: STATION[0] + 44, y: STATION[1] + 14 } : { x: DOG.x - 30, y: DOG.y + 6 });
+  K('chef', t + 0.02, 0.2, { s: 1.5 }, 'back');
+  go('chef', t + 0.15, 1.1, CHEF.x, CHEF.y, 'lin');
+  const a = t + 1.3,
+    BUILD = 1.7;
+  job('chef', a, a + BUILD, 'hammer', 1);
+  K('ovn', a - 0.1, 0.01, { sy: 0.04 });
+  K('ovn', a, 0.01, { s: 1 });
+  for (let k = 0; k < 5; k++) {
+    K('ovn', a + (k * BUILD) / 5, 0.16, { sy: (k + 1) / 5 }, 'out');
+    dust(a + 0.08 + (k * BUILD) / 5, x, y);
   }
-  K('fl11', t + 1.4, 0.2, { s: 0 });
-  K('ovn', t + 1.95, 0.6, { sy: 1 }, 'el');
-  up(t + 2, 'fire', 3, 512, 330, 'It is a kitchen now.');
-  return t + 3.6;
+  K('lamp', a, 0.25, { s: 0 }, 'in'); // the lantern goes in the wall
+  K('fl11', a + 0.5, 0.3, { s: 0 });
+  const done = a + BUILD;
+  K('ovn', done, 0.07, { sy: 0.92, sx: 1.05 });
+  K('ovn', done + 0.07, 0.5, { sy: 1, sx: 1 }, 'el');
+  job('chef', done, done + 0.9, 'cheer');
+  up(done + 0.1, 'fire', 3, x - 8, y - 130, 'It is a kitchen now.');
+  return done + 1.9;
 }
 // the rest of the new land is a park
 function peninsulaPark(t) {
