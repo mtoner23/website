@@ -32,6 +32,11 @@ const lean = side => s => { s.prefer = null; s.want = side; return s; };
 for (const [name, want, side] of [['turn-left', f => f.turn && f.roads.length === 2, 0], ['turn-right', f => f.turn && f.roads.length === 2, 1], ['turn-3-left', f => f.turn && f.roads.length === 3, 0], ['turn-3-middle', f => f.turn && f.roads.length === 3, 1], ['split-2', f => !f.turn && f.roads.length === 2, 0], ['split-3', f => !f.turn && f.roads.length === 3, 2]])
   scene('fork', name, () => run(findFork(want), lean(side)), 3);
 
+// The picture on the site's projects page. Hordes never really stand this close behind a gate.
+for (const theme of ['noon']) scene('thumbnail', theme, () => run({ theme, start: 48, gun: 2, events: [
+  { at: 40, gates: [{ stat: 'squad', op: 'mul', v: 3, inc: 0 }, { stat: 'squad', op: 'add', v: -25, inc: 0 }] },
+  { at: 49, horde: { n: 18, type: 'grunt', hp: 1e6, power: 2, width: 6.5, tier: .5 } }, { at: 60, horde: { n: 3, type: 'brute', hp: 1e6, power: 2, width: 6, tier: 1 } }] }, s => { s.dist = 0; return s; }), 2.5);
+
 // Any stage of endless mode, with a squad of about the size you'd have by then.
 for (const stage of [2, 5, 9, 14, 20]) scene('endless', `stage-${stage}`, () => { const base = endlessMode(), e = base.endless, n = Math.round(12 * 3.2 ** (stage - 1)), gun = Math.min(10, 1 + stage * .6); e.stage = stage - 1; e.expected = n; return { ...base, meet: () => false, begin: () => new Sim(e.next({ n, gun })) }; }, 4);
 for (let i = 0; i < 6; i++) scene('level', String(i + 1), () => levelMode(i), 5);

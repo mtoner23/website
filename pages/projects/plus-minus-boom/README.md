@@ -25,7 +25,7 @@ A squad shooter with maths gates, played on a phone held upright. Plain JavaScri
 
 ## Testing
 Needs Node, `npm install`, then `pip install playwright pillow` and `playwright install chromium`.
-- `npm start`, then open `http://127.0.0.1:8123/test/lab.html`: click through 81 named scenes and play them yourself.
+- `npm start`, then open `http://127.0.0.1:8123/test/lab.html`: click through 82 named scenes and play them yourself.
 - `python3 test/shoot.py boss-crab fork-turn`: photographs matching scenes, five frames each. With no names it does all of them in under a minute. Fails if the page reports an error.
 - `npm test`: rules, fairness and pacing of 200 levels and 600 endless stages.
 - `node test/bots.mjs smart,skilled,person 40 1 10`: win rates on levels 1 to 10.
