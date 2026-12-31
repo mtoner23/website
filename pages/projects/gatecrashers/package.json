@@ -1,0 +1,12 @@
+{
+  "name": "gatecrashers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8123 --bind 127.0.0.1",
+    "test": "node --test test/*.test.mjs",
+    "tune": "node test/tune.mjs 100",
+    "scenes": "python3 test/shoot.py"
+  },
+  "devDependencies": { "three": "0.160.0" }
+}
