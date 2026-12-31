@@ -1,0 +1,5 @@
+// How often each boss attack hits each kind of player: node test/dodge.mjs
+import { Sim } from '../game/js/rules/sim.js'; import { MOVES } from '../game/js/rules/hazards.js'; import { players, rng, helpers } from './players.mjs';
+for (const [look,m] of Object.entries(MOVES)) for (const mv of new Set([...m.calm,...m.rage])) { const out=[]; for (const who of ['smart','skilled','person']) { let hit=0,n=0,lost=0; for (let k=0;k<12;k++) {
+  const s=new Sim({start:400,speed:10,length:40,events:[],bossGates:[[{v:1,op:'add',stat:'squad',inc:0},null]],boss:{name:'',look,hp:1e15,creep:0,calm:true,every:2.6,attacks:[mv]}},rng(k*31+4)); let live=0;
+  while(s.time<45&&!s.over){s.n=400;const b=s.bossHits;helpers(s); s.steer(players[who](s));s.step(1/40);s.fx.length=0;if(s.hazards.length&&!live){live=1;n++;s.h0=s.bossHits} if(!s.hazards.length&&live){live=0;if(s.bossHits>s.h0)hit++} lost+=Math.max(0,400-s.n)} } out.push(who+' '+Math.round(hit/n*100)+'%'); } console.log((look+' '+mv).padEnd(18),'hit rate:',out.join('  ')); }

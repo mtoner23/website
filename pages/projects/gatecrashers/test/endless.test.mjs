@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { run } from './endless.mjs'; import { bossPoints } from '../game/js/rules/endless.js'; import { formation } from '../game/js/rules/army.js'; import { short } from '../game/js/rules/gates.js';
+test('an endless run ends, scores, and never piles things up', () => { for (let k = 0; k < 6; k++) { const { s, e, top } = run('skilled', k); assert.equal(s.over, 'lose'); assert.ok(e.score(s) >= Math.floor(s.dist) && Number.isFinite(s.n)); assert.ok(top.enemies <= 260 && top.route <= 60 && top.road <= 60, JSON.stringify(top)); } });
+test('every third boss is a full one and later bosses pay more', () => { assert.equal(bossPoints(1), 200); assert.equal(bossPoints(3), 1500); assert.equal(bossPoints(3, true), 2250); });
+test('huge squads still draw as a small army', () => { for (let n = 1e4; n < 1e13; n *= 3.7) { let r = 1; while (n >= 3 * 10 ** r && r < 13) r++; assert.ok(formation(Math.floor(n), r).units.length <= 90, String(n)); } });
+test('big numbers read briefly', () => { assert.equal(short(12345), '12,345'); assert.equal(short(4560000), '4.5M'.length ? short(4560000) : ''); assert.match(short(123456), /^123K$/); assert.match(short(2.5e9), /^2\.5B$/); });

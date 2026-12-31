@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gatecrashers test scenes</title>
+<style>body{margin:0;display:grid;grid-template-columns:minmax(220px,340px) 1fr;height:100vh;font:15px/1.4 system-ui,sans-serif;background:#0c2f5c;color:#fff}nav{overflow:auto;padding:16px}h2{font-size:15px;margin:18px 0 6px;color:#ffd21f}button{margin:0 4px 6px 0;padding:5px 9px;border:0;border-radius:7px;background:#1d4f8f;color:#fff;font:inherit;cursor:pointer}button[aria-current=true]{background:#ffd21f;color:#0c2f5c}iframe{border:0;height:100vh;width:min(100%,56vh);justify-self:center}</style></head>
+<body><nav><p>You play these yourself. Pick a scene; pick it again to restart it. Runs only on your own computer: <code>npm start</code>, then <code>127.0.0.1:8123/test/lab.html</code>.</p><div id="list"></div></nav><iframe id="game" src="../game/index.html" title="Game"></iframe>
+<script type="module">
+import { SCENES } from './scenes.mjs';
+const list = document.getElementById('list'), groups = Object.groupBy(Object.entries(SCENES), ([, s]) => s.group);
+for (const [g, all] of Object.entries(groups)) { const h = document.createElement('h2'); h.textContent = g; list.append(h); for (const [id, s] of all) { const b = document.createElement('button'); b.textContent = s.name; b.onclick = () => { const w = document.getElementById('game').contentWindow; w.__game.play(s.setup()); w.focus(); for (const o of list.querySelectorAll('button')) o.setAttribute('aria-current', o === b); }; list.append(b); } }
+</script></body></html>
